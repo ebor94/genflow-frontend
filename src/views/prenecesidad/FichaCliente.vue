@@ -11,7 +11,7 @@ import { useAgenda } from '@/composables/useAgenda';
 import { personasApi } from '@/api/personasApi';
 import { salasApi } from '@/api/salasApi';
 import { detalleInteres } from '@/utils/catalogoProductos';
-import { fmtFecha } from '@/utils/format';
+import { fmtFecha, fmtNacimiento } from '@/utils/format';
 
 import StatusPill from '@/components/common/StatusPill.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
@@ -62,6 +62,13 @@ const p = computed(() => store.activo);
 // Al cambiar de cliente, la visita del anterior sigue un momento: solo vale si es de este.
 const visitaDeEste = computed(() => (visitaSala.value?.cliente?.prosp_id === p.value?.prosp_id ? visitaSala.value : null));
 const persona = computed(() => p.value?.persona);
+const GENEROS = { M: 'Masculino', F: 'Femenino', N: 'No informa' };
+const documento = computed(() => [persona.value?.persona_documento_tipo, persona.value?.persona_documento_num].filter(Boolean).join(' '));
+const convenio = computed(() => {
+  const ini = p.value?.prosp_fecha_inicio_convenio;
+  const fin = p.value?.prosp_fecha_vencimiento_convenio;
+  return `${ini ? fmtFecha(ini) : '—'} – ${fin ? fmtFecha(fin) : '—'}`;
+});
 const whatsappFicha = computed(() => waLink(
   persona.value?.persona_telefono_principal,
   saludoWhatsapp(persona.value?.persona_nombre, auth.nombreCompleto)
@@ -169,6 +176,10 @@ function llamar() {
             <div v-if="persona?.persona_email" class="flex"><dt class="text-text3 w-28">Email</dt><dd>{{ persona.persona_email }}</dd></div>
             <div v-if="persona?.persona_direccion" class="flex"><dt class="text-text3 w-28">Dirección</dt><dd>{{ persona.persona_direccion }}</dd></div>
             <div v-if="persona?.persona_barrio" class="flex"><dt class="text-text3 w-28">Barrio</dt><dd>{{ persona.persona_barrio }}</dd></div>
+            <div v-if="persona?.persona_documento_num" class="flex" data-testid="dato-documento"><dt class="text-text3 w-28">Documento</dt><dd>{{ documento }}</dd></div>
+            <div v-if="persona?.persona_ciudad" class="flex" data-testid="dato-ciudad"><dt class="text-text3 w-28">Ciudad</dt><dd>{{ persona.persona_ciudad }}</dd></div>
+            <div v-if="persona?.persona_fecha_nacimiento" class="flex" data-testid="dato-nacimiento"><dt class="text-text3 w-28">Nacimiento</dt><dd>{{ fmtNacimiento(persona.persona_fecha_nacimiento) }}</dd></div>
+            <div v-if="GENEROS[persona?.persona_genero]" class="flex" data-testid="dato-genero"><dt class="text-text3 w-28">Género</dt><dd>{{ GENEROS[persona.persona_genero] }}</dd></div>
           </dl>
         </div>
 
@@ -180,6 +191,9 @@ function llamar() {
             <div v-if="p.punto" class="flex"><dt class="text-text3 w-28">Punto</dt><dd>{{ p.punto.punto_nombre }}</dd></div>
             <div v-if="p.lista" class="flex"><dt class="text-text3 w-28">Lista</dt><dd>{{ p.lista.lista_nombre }}</dd></div>
             <div class="flex"><dt class="text-text3 w-28">Prioridad</dt><dd>{{ p.prosp_prioridad }} / 5</dd></div>
+            <div v-if="p.prosp_created_at" class="flex" data-testid="dato-creado"><dt class="text-text3 w-28">Creado</dt><dd>{{ fmtFecha(p.prosp_created_at) }}</dd></div>
+            <div v-if="p.prosp_sap_contrato_id" class="flex" data-testid="dato-sap"><dt class="text-text3 w-28">Contrato SAP</dt><dd>{{ p.prosp_sap_contrato_id }}</dd></div>
+            <div v-if="p.prosp_fecha_inicio_convenio || p.prosp_fecha_vencimiento_convenio" class="flex" data-testid="dato-convenio"><dt class="text-text3 w-28">Convenio</dt><dd>{{ convenio }}</dd></div>
           </dl>
         </div>
       </section>

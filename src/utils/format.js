@@ -38,4 +38,13 @@ export function diaLocal(d = new Date()) {
   return dayjs(d).format('YYYY-MM-DD');
 }
 
+/** Fecha de nacimiento larga con la edad: «14 de marzo de 1958 (68 años)». */
+export function fmtNacimiento(fecha, hoy = new Date()) {
+  if (!fecha) return '—';
+  const f = dayjs(fecha);
+  if (!f.isValid()) return '—';
+  const edad = dayjs(hoy).diff(f, 'year');
+  return `${f.format('D [de] MMMM [de] YYYY')} (${edad} ${edad === 1 ? 'año' : 'años'})`;
+}
+
 export { dayjs };
