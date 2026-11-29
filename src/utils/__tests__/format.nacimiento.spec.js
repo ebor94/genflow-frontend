@@ -13,6 +13,9 @@ describe('fmtNacimiento', () => {
   it('un año dice "año"', () => {
     expect(fmtNacimiento('2025-11-01', HOY)).toBe('1 de noviembre de 2025 (1 año)');
   });
+  it('fecha futura devuelve solo la fecha larga, sin edad', () => {
+    expect(fmtNacimiento('2027-01-01', HOY)).toBe('1 de enero de 2027');
+  });
   it.each([[null], [''], ['no es fecha']])('sin fecha válida (%s) devuelve —', (f) => {
     expect(fmtNacimiento(f, HOY)).toBe('—');
   });

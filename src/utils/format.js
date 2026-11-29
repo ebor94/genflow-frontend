@@ -44,7 +44,9 @@ export function fmtNacimiento(fecha, hoy = new Date()) {
   const f = dayjs(fecha);
   if (!f.isValid()) return '—';
   const edad = dayjs(hoy).diff(f, 'year');
-  return `${f.format('D [de] MMMM [de] YYYY')} (${edad} ${edad === 1 ? 'año' : 'años'})`;
+  const larga = f.format('D [de] MMMM [de] YYYY');
+  if (f.isAfter(dayjs(hoy))) return larga; // fecha futura: sin edad
+  return `${larga} (${edad} ${edad === 1 ? 'año' : 'años'})`;
 }
 
 export { dayjs };
