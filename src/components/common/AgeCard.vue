@@ -18,7 +18,7 @@ const props = defineProps({
 const emit = defineEmits(['abrir', 'llamar']);
 
 const { urgencia, colorUrgencia } = useAgenda();
-const { formato, linkTel, waLink, saludoWhatsapp } = useTelefono();
+const { formato, linkTel, waLink, saludoWhatsapp, primerNombre } = useTelefono();
 
 const u = computed(() => urgencia(props.prospecto.prosp_prox_gestion_fecha));
 const color = computed(() => colorUrgencia(u.value));
@@ -29,6 +29,10 @@ const enlaceWhatsapp = computed(() => props.whatsapp && waLink(
   p.value?.persona_telefono_principal,
   saludoWhatsapp(p.value?.persona_nombre, auth.nombreCompleto)
 ));
+const etiquetaWhatsapp = computed(() => {
+  const nombre = primerNombre(p.value?.persona_nombre);
+  return `WhatsApp${nombre ? ` de ${nombre}` : ''} (se abre en otra pestaña)`;
+});
 </script>
 
 <template>
@@ -49,9 +53,9 @@ const enlaceWhatsapp = computed(() => props.whatsapp && waLink(
       </div>
     </div>
     <a v-if="enlaceWhatsapp" :href="enlaceWhatsapp" target="_blank" rel="noopener" @click.stop
-       data-testid="whatsapp" aria-label="Abrir WhatsApp" title="WhatsApp"
+       data-testid="whatsapp" :aria-label="etiquetaWhatsapp"
        class="sv-btn-secondary py-1 px-3 text-xs">
-      <IconoWhatsapp class="text-[#25D366]" />
+      <IconoWhatsapp class="w-4 h-4 text-[#128C7E]" />
     </a>
     <a :href="linkTel(p?.persona_telefono_principal)"
        @click.stop

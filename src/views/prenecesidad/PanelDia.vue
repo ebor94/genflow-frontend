@@ -23,7 +23,8 @@ const auth = useAuthStore();
 const store = useProspectosStore();
 const gestiones = useGestionesStore();
 const { notify } = useApiError();
-const { waLink, saludoWhatsapp } = useTelefono();
+const { waLink, saludoWhatsapp, primerNombre } = useTelefono();
+const etiquetaWhatsapp = (persona) => `WhatsApp${primerNombre(persona?.persona_nombre) ? ` de ${primerNombre(persona?.persona_nombre)}` : ''} (se abre en otra pestaña)`;
 const whatsappDe = (persona) => waLink(persona?.persona_telefono_principal, saludoWhatsapp(persona?.persona_nombre, auth.nombreCompleto));
 
 const meta = ref(null);
@@ -160,9 +161,9 @@ async function onRegistrada() {
             <div class="text-xs text-text3">{{ g.resultado?.resultado_nombre || 'Gestión registrada' }}</div>
           </div>
           <a v-if="whatsappDe(g.prospecto?.persona)" :href="whatsappDe(g.prospecto?.persona)" target="_blank" rel="noopener"
-             data-testid="whatsapp" aria-label="Abrir WhatsApp" title="WhatsApp"
+             data-testid="whatsapp" :aria-label="etiquetaWhatsapp(g.prospecto?.persona)"
              class="sv-btn-secondary py-1 px-3 text-xs">
-            <IconoWhatsapp class="text-[#25D366]" />
+            <IconoWhatsapp class="w-4 h-4 text-[#128C7E]" />
           </a>
         </div>
       </div>

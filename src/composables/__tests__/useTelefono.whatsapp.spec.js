@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { useTelefono } from '@/composables/useTelefono';
 
-const { waLink, saludoWhatsapp } = useTelefono();
+const { waLink, saludoWhatsapp, primerNombre } = useTelefono();
 
 describe('waLink', () => {
   it.each([
@@ -33,5 +33,12 @@ describe('saludoWhatsapp', () => {
 
   it('respeta las tildes', () => {
     expect(saludoWhatsapp('ÁNGELA MARÍA', 'josé ruiz')).toBe('Hola Ángela, le saluda José Ruiz de Los Olivos.');
+  });
+});
+
+describe('primerNombre', () => {
+  it('primera palabra capitalizada', () => expect(primerNombre('JORGE LUIS')).toBe('Jorge'));
+  it.each([['(sin nombre)'], [null], [''], [undefined]])('sin nombre (%s) devuelve vacío', (n) => {
+    expect(primerNombre(n)).toBe('');
   });
 });

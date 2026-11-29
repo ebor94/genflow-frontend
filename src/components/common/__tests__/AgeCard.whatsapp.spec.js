@@ -20,6 +20,8 @@ describe('AgeCard: WhatsApp', () => {
     expect(a.attributes('href')).toBe('https://wa.me/573001234567?text=' + encodeURIComponent('Hola Ana, le saluda Carmen Contreras de Los Olivos.'));
     expect(a.attributes('target')).toBe('_blank');
     expect(a.attributes('rel')).toBe('noopener');
+    expect(a.attributes('aria-label')).toBe('WhatsApp de Ana (se abre en otra pestaña)');
+    expect(a.attributes('title')).toBeUndefined();
   });
 
   it('con fijo no muestra el enlace', () => {

@@ -43,10 +43,15 @@ export function useTelefono() {
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
   }
 
+  // Primera palabra del nombre, capitalizada. '' si no hay nombre o es «(sin nombre)».
+  function primerNombre(personaNombre) {
+    const nombre = String(personaNombre || '').trim();
+    return nombre && nombre !== '(sin nombre)' ? capitalizar(nombre.split(/\s+/)[0]) : '';
+  }
+
   // «Hola Ana, le saluda Carmen Contreras de Los Olivos.» El asesor lo puede cambiar antes de enviar.
   function saludoWhatsapp(personaNombre, asesorNombre) {
-    const nombre = String(personaNombre || '').trim();
-    const primero = nombre && nombre !== '(sin nombre)' ? capitalizar(nombre.split(/\s+/)[0]) : '';
+    const primero = primerNombre(personaNombre);
     return `Hola${primero ? ` ${primero}` : ''}, le saluda ${capitalizar(asesorNombre)} de Los Olivos.`;
   }
 
@@ -57,5 +62,5 @@ export function useTelefono() {
     return `https://wa.me/57${n}${mensaje ? `?text=${encodeURIComponent(mensaje)}` : ''}`;
   }
 
-  return { normalizar, esValido, formato, linkTel, waLink, saludoWhatsapp };
+  return { normalizar, esValido, formato, linkTel, waLink, saludoWhatsapp, primerNombre };
 }
