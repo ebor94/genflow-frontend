@@ -34,7 +34,7 @@ const { notify } = useApiError();
 
 const otrosProspectos = ref([]);
 const puedeVerHistorial = computed(() => auth.rolNivel <= 3);
-const { formato } = useTelefono();
+const { formato, waLink, saludoWhatsapp } = useTelefono();
 const { urgencia } = useAgenda();
 
 const showRegistrar = ref(false);
@@ -62,6 +62,10 @@ const p = computed(() => store.activo);
 // Al cambiar de cliente, la visita del anterior sigue un momento: solo vale si es de este.
 const visitaDeEste = computed(() => (visitaSala.value?.cliente?.prosp_id === p.value?.prosp_id ? visitaSala.value : null));
 const persona = computed(() => p.value?.persona);
+const whatsappFicha = computed(() => waLink(
+  persona.value?.persona_telefono_principal,
+  saludoWhatsapp(persona.value?.persona_nombre, auth.nombreCompleto)
+) || '');
 const historial = computed(() => gestiones.historial.get(parseInt(route.params.id)) || { items: [], hasMore: false, loading: false });
 
 // Catálogo para corregir una venta, y aviso a la tarjeta de ventas de que debe recargar.
@@ -129,6 +133,7 @@ function llamar() {
 
         <QuickActionRow
           :telefono="persona?.persona_telefono_principal"
+          :whatsapp="whatsappFicha"
           @registrar="showRegistrar = true"
           @agendar="showAgendar = true"
         />

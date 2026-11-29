@@ -5,9 +5,11 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { useProspectosStore } from '@/stores/useProspectosStore';
 import { useGestionesStore } from '@/stores/useGestionesStore';
 import { useApiError } from '@/composables/useApiError';
+import { useTelefono } from '@/composables/useTelefono';
 import { reportesApi } from '@/api/reportesApi';
 
 import AgeCard from '@/components/common/AgeCard.vue';
+import IconoWhatsapp from '@/components/common/IconoWhatsapp.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import MetaBar from '@/components/common/MetaBar.vue';
 import RegistrarGestion from '@/components/crm/RegistrarGestion.vue';
@@ -21,6 +23,8 @@ const auth = useAuthStore();
 const store = useProspectosStore();
 const gestiones = useGestionesStore();
 const { notify } = useApiError();
+const { waLink, saludoWhatsapp } = useTelefono();
+const whatsappDe = (persona) => waLink(persona?.persona_telefono_principal, saludoWhatsapp(persona?.persona_nombre, auth.nombreCompleto));
 
 const meta = ref(null);
 const resumen = ref(null);
@@ -113,7 +117,7 @@ async function onRegistrada() {
       </h2>
       <div v-if="store.panelDia.urgentes.length" class="space-y-2">
         <AgeCard v-for="p in store.panelDia.urgentes" :key="p.prosp_id"
-                 :prospecto="p" @abrir="abrirFicha" @llamar="abrirFicha(p)" />
+                 :prospecto="p" whatsapp @abrir="abrirFicha" @llamar="abrirFicha(p)" />
       </div>
       <EmptyState v-else titulo="Sin gestiones vencidas" mensaje="¡Buen trabajo!" icono="🎉" />
     </section>
@@ -125,7 +129,7 @@ async function onRegistrada() {
         <span class="text-sm text-text3 font-sans">({{ store.panelDia.hoy.length }})</span>
       </h2>
       <div v-if="store.panelDia.hoy.length" class="space-y-2">
-        <AgeCard v-for="p in store.panelDia.hoy" :key="p.prosp_id" :prospecto="p" @abrir="abrirFicha" />
+        <AgeCard v-for="p in store.panelDia.hoy" :key="p.prosp_id" :prospecto="p" whatsapp @abrir="abrirFicha" />
       </div>
       <EmptyState v-else titulo="No hay gestiones para hoy" icono="📭" />
     </section>
@@ -137,7 +141,7 @@ async function onRegistrada() {
         <span class="text-sm text-text3 font-sans">({{ store.panelDia.nuevos.length }})</span>
       </h2>
       <div class="space-y-2">
-        <AgeCard v-for="p in store.panelDia.nuevos" :key="p.prosp_id" :prospecto="p" @abrir="abrirFicha" />
+        <AgeCard v-for="p in store.panelDia.nuevos" :key="p.prosp_id" :prospecto="p" whatsapp @abrir="abrirFicha" />
       </div>
     </section>
 
@@ -155,6 +159,11 @@ async function onRegistrada() {
             <div class="font-semibold text-text1">{{ g.prospecto?.persona?.persona_nombre }} {{ g.prospecto?.persona?.persona_apellido || '' }}</div>
             <div class="text-xs text-text3">{{ g.resultado?.resultado_nombre || 'Gestión registrada' }}</div>
           </div>
+          <a v-if="whatsappDe(g.prospecto?.persona)" :href="whatsappDe(g.prospecto?.persona)" target="_blank" rel="noopener"
+             data-testid="whatsapp" aria-label="Abrir WhatsApp" title="WhatsApp"
+             class="sv-btn-secondary py-1 px-3 text-xs">
+            <IconoWhatsapp class="text-[#25D366]" />
+          </a>
         </div>
       </div>
     </section>

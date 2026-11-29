@@ -37,5 +37,25 @@ export function useTelefono() {
     return `tel:${n.startsWith('+') ? n : '+' + n}`;
   }
 
-  return { normalizar, esValido, formato, linkTel };
+  // Cada palabra con la primera letra en mayúscula y las demás en minúscula.
+  function capitalizar(texto) {
+    return String(texto || '').trim().toLowerCase().split(/\s+/).filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  }
+
+  // «Hola Ana, le saluda Carmen Contreras de Los Olivos.» El asesor lo puede cambiar antes de enviar.
+  function saludoWhatsapp(personaNombre, asesorNombre) {
+    const nombre = String(personaNombre || '').trim();
+    const primero = nombre && nombre !== '(sin nombre)' ? capitalizar(nombre.split(/\s+/)[0]) : '';
+    return `Hola${primero ? ` ${primero}` : ''}, le saluda ${capitalizar(asesorNombre)} de Los Olivos.`;
+  }
+
+  // Chat de WhatsApp del celular colombiano (10 dígitos que empiezan por 3). Fijo o sin celular: null.
+  function waLink(raw, mensaje = '') {
+    const n = normalizar(raw);
+    if (!/^3\d{9}$/.test(n)) return null;
+    return `https://wa.me/57${n}${mensaje ? `?text=${encodeURIComponent(mensaje)}` : ''}`;
+  }
+
+  return { normalizar, esValido, formato, linkTel, waLink, saludoWhatsapp };
 }

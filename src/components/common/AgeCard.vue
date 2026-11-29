@@ -6,20 +6,29 @@
 import { computed } from 'vue';
 import { useAgenda } from '@/composables/useAgenda';
 import { useTelefono } from '@/composables/useTelefono';
+import { useAuthStore } from '@/stores/useAuthStore';
 import StatusPill from './StatusPill.vue';
+import IconoWhatsapp from './IconoWhatsapp.vue';
 
 const props = defineProps({
-  prospecto: { type: Object, required: true }
+  prospecto: { type: Object, required: true },
+  // Solo el panel del día lo activa; la agenda y SVC no muestran WhatsApp.
+  whatsapp: { type: Boolean, default: false }
 });
 const emit = defineEmits(['abrir', 'llamar']);
 
 const { urgencia, colorUrgencia } = useAgenda();
-const { formato, linkTel } = useTelefono();
+const { formato, linkTel, waLink, saludoWhatsapp } = useTelefono();
 
 const u = computed(() => urgencia(props.prospecto.prosp_prox_gestion_fecha));
 const color = computed(() => colorUrgencia(u.value));
 const hora = computed(() => props.prospecto.prosp_prox_gestion_hora?.slice(0, 5) || '—');
 const p = computed(() => props.prospecto.persona);
+const auth = useAuthStore();
+const enlaceWhatsapp = computed(() => props.whatsapp && waLink(
+  p.value?.persona_telefono_principal,
+  saludoWhatsapp(p.value?.persona_nombre, auth.nombreCompleto)
+));
 </script>
 
 <template>
@@ -39,6 +48,11 @@ const p = computed(() => props.prospecto.persona);
                     :color-hex="prospecto.estado.estado_color_hex || color" />
       </div>
     </div>
+    <a v-if="enlaceWhatsapp" :href="enlaceWhatsapp" target="_blank" rel="noopener" @click.stop
+       data-testid="whatsapp" aria-label="Abrir WhatsApp" title="WhatsApp"
+       class="sv-btn-secondary py-1 px-3 text-xs">
+      <IconoWhatsapp class="text-[#25D366]" />
+    </a>
     <a :href="linkTel(p?.persona_telefono_principal)"
        @click.stop
        class="sv-btn-secondary py-1 px-3 text-xs">
