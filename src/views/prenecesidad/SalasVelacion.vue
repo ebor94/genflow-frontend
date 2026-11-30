@@ -2,6 +2,8 @@
 /**
  * SalasVelacion.vue — homenajes en curso en las salas de velación (Homenajes360)
  * para que los asesores de Prenecesidad atiendan al contratante y registren visitas.
+ * Cada tarjeta muestra además los datos del servicio (plan, exequias, destino
+ * final y observaciones), que llegan en una segunda petición: la lista no los espera.
  */
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
@@ -14,17 +16,24 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import AtenderContratanteModal from '@/components/salas/AtenderContratanteModal.vue';
 import RegistrarGestion from '@/components/crm/RegistrarGestion.vue';
+import DatosServicio from '@/components/salas/DatosServicio.vue';
 
 const router = useRouter();
 const toast = useToastStore();
 const { notify, extract } = useApiError();
 
 const CODIGOS_RECARGA = ['HOMENAJE_CERRADO', 'HOMENAJE_NO_ENCONTRADO', 'SIN_ATENDER'];
+const AVISO_ERP = 'No se pudieron leer los datos del ERP. Las exequias de H360 sí se muestran.';
+const AVISO_FALLA = 'No se pudieron cargar los datos del servicio.';
 
 const homenajes = ref([]);
 const cargando = ref(false);
 const atendiendo = ref(null); // homenaje en la ventana de atención
 const visita = ref(null);     // { homenajeId, prospecto, resumen } para RegistrarGestion
+const servicios = ref({});          // datos del servicio por id de homenaje
+const cargandoServicios = ref(false);
+const avisoServicios = ref(null);
+let pedidoServicios = 0;            // solo se aplica la respuesta de la última petición
 
 async function cargar() {
   cargando.value = true;
@@ -32,8 +41,29 @@ async function cargar() {
     homenajes.value = (await salasApi.listar()).data || [];
   } catch (e) {
     notify(e);
+    return;
   } finally {
     cargando.value = false;
+  }
+  cargarServicios();
+}
+
+// Los datos anteriores se quedan hasta que llegan los nuevos: así una recarga
+// después de atender no hace parpadear las tarjetas. Sin toast: el aviso de
+// arriba dice qué pasó y deja reintentar.
+async function cargarServicios() {
+  const pedido = ++pedidoServicios;
+  cargandoServicios.value = true;
+  try {
+    const { erp_error: erpError, servicios: datos } = (await salasApi.servicios()).data;
+    if (pedido !== pedidoServicios) return;
+    servicios.value = datos || {};
+    avisoServicios.value = erpError ? AVISO_ERP : null;
+  } catch {
+    if (pedido !== pedidoServicios) return;
+    avisoServicios.value = AVISO_FALLA;
+  } finally {
+    if (pedido === pedidoServicios) cargandoServicios.value = false;
   }
 }
 
@@ -125,6 +155,13 @@ onMounted(cargar);
       <BaseButton variant="secondary" size="sm" :loading="cargando" @click="cargar">Recargar</BaseButton>
     </div>
 
+    <div v-if="avisoServicios" data-testid="aviso-servicios" role="status"
+         class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-sv border border-warning bg-warning/10 px-3 py-2 text-sm text-text1">
+      <span>{{ avisoServicios }}</span>
+      <BaseButton variant="secondary" size="sm" data-testid="reintentar-servicios"
+                  :loading="cargandoServicios" @click="cargarServicios">Reintentar</BaseButton>
+    </div>
+
     <EmptyState v-if="!cargando && !homenajes.length"
                 titulo="No hay homenajes en curso en las salas"
                 mensaje="Cuando Homenajes360 registre un homenaje en sala, aparecerá aquí."
@@ -138,6 +175,7 @@ onMounted(cargar);
         </div>
         <div class="font-semibold text-text1">{{ h.nombre_ser_querido || '—' }}</div>
         <div v-if="h.contrato" class="text-xs text-text3">Contrato {{ h.contrato }}</div>
+        <DatosServicio :servicio="servicios[h.id] || null" :cargando="cargandoServicios" />
         <div class="text-sm">
           <span class="text-text3">Contratante:</span>
           {{ h.contratante_nombre || 'Sin nombre registrado' }}
