@@ -93,7 +93,7 @@ Función nueva, exportada junto a las que ya existen. Usa la misma conexión (`o
   - `RTRIM(o.descripcion_tipos_servicio)` → tipo de servicio;
   - `RTRIM(o.descripcion_convenio)` → convenio;
   - `o.inhumacion` → código del destino;
-  - `LTRIM(RTRIM(ISNULL(o.observaciones, '')))` → observaciones.
+  - `o.observaciones` → observaciones. Se lee tal cual, como en la consulta de la orden de H360, y los espacios se quitan en Node. Si la columna fuera `text`/`ntext`, `LTRIM`/`RTRIM` harían fallar el resumen entero. Lo decidió el usuario el 2026-11-30.
 - **Exequia del ERP:** `OUTER APPLY` con `TOP 1` sobre `salas_ordenes_detalle` del servicio `'170'`, ordenado por `d.fecha, d.contador`, con el tercero (`LEFT JOIN terceros t ON t.compania = 1 AND CAST(t.tercero AS varchar(30)) = d.tercero`). Da:
   - la iglesia (`RTRIM(t.nombre)`);
   - la fecha como texto `CONVERT(varchar(10), d.fecha, 23)`;
