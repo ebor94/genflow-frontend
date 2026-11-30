@@ -223,8 +223,8 @@ Cada paso, con el permiso del usuario:
 1. El usuario corre la `030` en Workbench. Se le entregan como archivos la revisión previa, la migración y la revisión posterior.
 2. **Backend:** push a main y `deploy-mantix`, que corre él.
    - Va después de la `030`, porque el backend escribe en la tabla nueva.
-   - Si fuera antes, solo fallarían las ediciones; el resto de `/sv` no lee la tabla.
-3. **GenFlow:** compilación y publicación en AppServ con `publicar-genflow.sh`.
+   - Si fuera antes, fallarían las ediciones y también registrar una gestión que cambie los productos de interés, en cualquier área: `RegistrarGestion` actualiza los productos con la misma ruta antes de guardar la gestión.
+3. **GenFlow:** compilación y publicación en AppServ con `publicar-genflow.sh`. Va después del backend: con el backend viejo, el asesor recibiría 403 al guardar sus datos personales.
 
 ## 5. Fuera de alcance
 
