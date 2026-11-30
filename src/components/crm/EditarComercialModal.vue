@@ -1,0 +1,130 @@
+<script setup>
+/**
+ * EditarComercialModal — fuente, punto, prioridad y nota inicial del prospecto.
+ *
+ *   <EditarComercialModal v-model:open="show" :prospecto="p" @guardado="cargar" />
+ *
+ * Envía solo lo que cambió con useProspectosStore().actualizar (PUT /prospectos/:id),
+ * que además refresca la ficha activa. Los puntos son los del área (config.actual.puntos:
+ * en Prenecesidad incluye Telemercadeo). Fuente o punto vacío se envía como null.
+ */
+import { ref, computed, watch } from 'vue';
+import { useProspectosStore } from '@/stores/useProspectosStore';
+import { useConfigStore } from '@/stores/useConfigStore';
+import { useToastStore } from '@/stores/useToastStore';
+import { useApiError } from '@/composables/useApiError';
+
+import BaseModal from '@/components/ui/BaseModal.vue';
+import BaseSelect from '@/components/ui/BaseSelect.vue';
+import BaseTextarea from '@/components/ui/BaseTextarea.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+
+const props = defineProps({
+  open:      { type: Boolean, required: true },
+  prospecto: { type: Object,  required: true }
+});
+const emit = defineEmits(['update:open', 'guardado']);
+
+const store = useProspectosStore();
+const config = useConfigStore();
+const toast = useToastStore();
+const { notify } = useApiError();
+
+const form = ref({});
+const loading = ref(false);
+
+const OPC_PRIORIDAD = [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n) }));
+
+// Si el prospecto tiene una fuente o un punto que ya no está en la lista, se agrega
+// al principio para que se vea y no se pierda al guardar otros datos.
+function conActual(opciones, id, etiqueta) {
+  if (id == null || opciones.some((o) => o.value === String(id))) return opciones;
+  return [{ value: String(id), label: etiqueta }, ...opciones];
+}
+
+const opcFuentes = computed(() => conActual(
+  (config.actual?.fuentes || []).filter((f) => f.fuente_activa)
+    .map((f) => ({ value: String(f.fuente_id), label: f.fuente_nombre })),
+  props.prospecto?.prosp_fuente_id,
+  props.prospecto?.fuente?.fuente_nombre || `Fuente ${props.prospecto?.prosp_fuente_id}`
+));
+
+const opcPuntos = computed(() => conActual(
+  (config.actual?.puntos || []).filter((p) => p.punto_activo)
+    .map((p) => ({ value: String(p.punto_id), label: `${p.punto_codigo} — ${p.punto_nombre}` })),
+  props.prospecto?.prosp_punto_id,
+  props.prospecto?.punto ? `${props.prospecto.punto.punto_codigo} — ${props.prospecto.punto.punto_nombre}` : `Punto ${props.prospecto?.prosp_punto_id}`
+));
+
+function inicial(p) {
+  return {
+    prosp_fuente_id:    p?.prosp_fuente_id == null ? '' : String(p.prosp_fuente_id),
+    prosp_punto_id:     p?.prosp_punto_id == null ? '' : String(p.prosp_punto_id),
+    prosp_prioridad:    String(p?.prosp_prioridad ?? 3),
+    prosp_nota_inicial: p?.prosp_nota_inicial ?? ''
+  };
+}
+
+watch(() => props.open, (v) => {
+  if (v) form.value = inicial(props.prospecto);
+}, { immediate: true });
+
+const cambios = computed(() => {
+  const base = inicial(props.prospecto);
+  const f = form.value;
+  const c = {};
+  if (f.prosp_fuente_id !== base.prosp_fuente_id) c.prosp_fuente_id = f.prosp_fuente_id ? Number(f.prosp_fuente_id) : null;
+  if (f.prosp_punto_id !== base.prosp_punto_id) c.prosp_punto_id = f.prosp_punto_id ? Number(f.prosp_punto_id) : null;
+  if (f.prosp_prioridad !== base.prosp_prioridad) c.prosp_prioridad = Number(f.prosp_prioridad);
+  const nota = (f.prosp_nota_inicial ?? '').trim();
+  if (nota !== base.prosp_nota_inicial.trim()) c.prosp_nota_inicial = nota;
+  return c;
+});
+
+function cerrar() { emit('update:open', false); }
+
+async function guardar() {
+  if (loading.value) return;
+  const c = cambios.value;
+  if (!Object.keys(c).length) { cerrar(); return; }
+  loading.value = true;
+  try {
+    await store.actualizar(props.prospecto.prosp_id, c);
+    toast.success('Datos guardados');
+    emit('guardado');
+    cerrar();
+  } catch (e) {
+    notify(e);
+  } finally {
+    loading.value = false;
+  }
+}
+</script>
+
+<template>
+  <BaseModal :open="open" title="Editar datos comerciales" @close="cerrar">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="sv-label" for="editar-comercial-fuente">Fuente</label>
+        <select id="editar-comercial-fuente" v-model="form.prosp_fuente_id" data-testid="campo-fuente" class="sv-input">
+          <option value="">Sin fuente</option>
+          <option v-for="o in opcFuentes" :key="o.value" :value="o.value">{{ o.label }}</option>
+        </select>
+      </div>
+      <div>
+        <label class="sv-label" for="editar-comercial-punto">Punto</label>
+        <select id="editar-comercial-punto" v-model="form.prosp_punto_id" data-testid="campo-punto" class="sv-input">
+          <option value="">Sin punto</option>
+          <option v-for="o in opcPuntos" :key="o.value" :value="o.value">{{ o.label }}</option>
+        </select>
+      </div>
+      <BaseSelect v-model="form.prosp_prioridad" label="Prioridad (1-5)" :options="OPC_PRIORIDAD" data-testid="campo-prioridad" />
+    </div>
+    <BaseTextarea v-model="form.prosp_nota_inicial" label="Nota inicial" class="mt-3" data-testid="campo-nota" />
+
+    <template #footer>
+      <BaseButton variant="secondary" @click="cerrar">Cancelar</BaseButton>
+      <BaseButton variant="primary" :loading="loading" data-testid="guardar" @click="guardar">Guardar</BaseButton>
+    </template>
+  </BaseModal>
+</template>
