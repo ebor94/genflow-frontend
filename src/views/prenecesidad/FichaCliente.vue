@@ -23,6 +23,9 @@ import VentasCliente from '@/components/crm/VentasCliente.vue';
 import AgendarProximaModal from '@/components/crm/AgendarProximaModal.vue';
 import ProspectosCrossArea from '@/components/crm/ProspectosCrossArea.vue';
 import ReasignarProspectoModal from '@/components/crm/ReasignarProspectoModal.vue';
+import EditarPersonaModal from '@/components/crm/EditarPersonaModal.vue';
+import EditarComercialModal from '@/components/crm/EditarComercialModal.vue';
+import EditarProductosModal from '@/components/crm/EditarProductosModal.vue';
 
 const route  = useRoute();
 const router = useRouter();
@@ -40,6 +43,9 @@ const { urgencia } = useAgenda();
 const showRegistrar = ref(false);
 const showAgendar = ref(false);
 const showReasignar = ref(false);
+const showEditarPersona = ref(false);
+const showEditarComercial = ref(false);
+const showEditarProductos = ref(false);
 
 // Visita en sala: solo si ?homenaje= apunta a un homenaje en curso de ESTE cliente.
 const visitaSala = ref(null);
@@ -79,6 +85,12 @@ const historial = computed(() => gestiones.historial.get(parseInt(route.params.i
 const productosArea = computed(() => (config.actual?.productos || [])
   .filter((x) => x.prod_area_id === p.value?.prosp_area_id && x.prod_activo));
 const versionVentas = ref(0);
+
+// Otras áreas donde el cliente tiene prospectos activos: aviso al editar sus datos personales.
+const otrasAreas = computed(() => [...new Set(otrosProspectos.value
+  .filter((o) => o.prosp_area_id !== p.value?.prosp_area_id)
+  .map((o) => o.area?.area_nombre)
+  .filter(Boolean))]);
 
 async function cargar() {
   const id = parseInt(route.params.id);
@@ -169,7 +181,11 @@ function llamar() {
       <!-- Datos -->
       <section class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <div class="sv-card p-4">
-          <h3 class="text-xs text-text3 uppercase tracking-wide mb-2">Contacto</h3>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs text-text3 uppercase tracking-wide">Contacto</h3>
+            <button v-if="persona" type="button" data-testid="editar-contacto" aria-label="Editar datos de contacto"
+                    class="text-xs text-gold hover:text-gold-bright font-semibold" @click="showEditarPersona = true">✏️ Editar</button>
+          </div>
           <dl class="text-sm space-y-1.5">
             <div class="flex"><dt class="text-text3 w-28">Teléfono</dt><dd>{{ formato(persona?.persona_telefono_principal) }}</dd></div>
             <div v-if="persona?.persona_telefono_alterno" class="flex"><dt class="text-text3 w-28">Alterno</dt><dd>{{ formato(persona.persona_telefono_alterno) }}</dd></div>
@@ -184,7 +200,11 @@ function llamar() {
         </div>
 
         <div class="sv-card p-4">
-          <h3 class="text-xs text-text3 uppercase tracking-wide mb-2">Comercial</h3>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs text-text3 uppercase tracking-wide">Comercial</h3>
+            <button type="button" data-testid="editar-comercial" aria-label="Editar datos comerciales"
+                    class="text-xs text-gold hover:text-gold-bright font-semibold" @click="showEditarComercial = true">✏️ Editar</button>
+          </div>
           <dl class="text-sm space-y-1.5">
             <div class="flex"><dt class="text-text3 w-28">Asesor</dt><dd>{{ p.asesor?.usr_nombre }} {{ p.asesor?.usr_apellido }}</dd></div>
             <div v-if="p.fuente" class="flex"><dt class="text-text3 w-28">Fuente</dt><dd>{{ p.fuente.fuente_nombre }}</dd></div>
@@ -199,9 +219,13 @@ function llamar() {
       </section>
 
       <!-- Productos -->
-      <section v-if="p.productos?.length" class="sv-card p-4 mb-4">
-        <h3 class="text-xs text-text3 uppercase tracking-wide mb-2">Productos de interés</h3>
-        <div class="flex flex-wrap gap-2">
+      <section class="sv-card p-4 mb-4">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs text-text3 uppercase tracking-wide">Productos de interés</h3>
+          <button type="button" data-testid="editar-productos" aria-label="Editar productos de interés"
+                  class="text-xs text-gold hover:text-gold-bright font-semibold" @click="showEditarProductos = true">✏️ Editar</button>
+        </div>
+        <div v-if="p.productos?.length" class="flex flex-wrap gap-2">
           <span v-for="pp in p.productos" :key="pp.pp_id" data-testid="interes"
                 class="px-3 py-1 text-xs rounded-full bg-gold/10 text-gold border border-gold/30 font-semibold">
             <span v-if="pp.pp_es_principal">⭐</span>
@@ -209,6 +233,7 @@ function llamar() {
             <span v-if="detalleInteres(pp)" class="font-normal">· {{ detalleInteres(pp) }}</span>
           </span>
         </div>
+        <p v-else data-testid="sin-productos" class="text-sm text-text3">Sin productos de interés</p>
       </section>
 
       <VentasCliente :prosp-id="p.prosp_id" :productos="productosArea" :puede-corregir="auth.puedeReasignar" :version="versionVentas" />
@@ -256,6 +281,11 @@ function llamar() {
                         @sala-cerrada="visitaSala = null" />
       <AgendarProximaModal :open="showAgendar" :prospecto="p" @close="showAgendar = false" @actualizado="cargar" />
       <ReasignarProspectoModal :open="showReasignar" :prospecto="p" @close="showReasignar = false" @reasignado="cargar" />
+      <EditarPersonaModal v-if="persona" v-model:open="showEditarPersona" :persona="persona"
+                          :otras-areas="otrasAreas" @guardado="cargar" />
+      <EditarComercialModal v-model:open="showEditarComercial" :prospecto="p" @guardado="cargar" />
+      <EditarProductosModal v-model:open="showEditarProductos" :prospecto="p" :productos="productosArea"
+                            @guardado="cargar" />
     </template>
   </div>
 </template>
