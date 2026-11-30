@@ -13,6 +13,7 @@ import { useApiError } from '@/composables/useApiError';
 import { useTelefono } from '@/composables/useTelefono';
 import { personasApi } from '@/api/personasApi';
 import { fmtFecha, fmtFechaHora, fmtRelativo } from '@/utils/format';
+import { iconoCanal } from '@/utils/canales';
 
 import AreaBadge from '@/components/common/AreaBadge.vue';
 import StatusPill from '@/components/common/StatusPill.vue';
@@ -69,10 +70,6 @@ const gestionesVisibles = computed(() => {
 
 function iniciales(p) {
   return `${(p?.persona_nombre || '?').charAt(0)}${(p?.persona_apellido || '').charAt(0)}`.toUpperCase();
-}
-
-function colorCanal(canal) {
-  return { llamada: '📞', presencial: '🤝', correo: '✉️', visita_sala: '🏛️' }[canal] || '📝';
 }
 </script>
 
@@ -149,7 +146,7 @@ function colorCanal(canal) {
                :style="`border-left-color: ${g.prospecto?.area?.area_color_hex || '#8A6A52'}33`">
             <div class="absolute -left-3 top-0 w-6 h-6 rounded-full flex items-center justify-center text-xs bg-white border-2"
                  :style="`border-color: ${g.prospecto?.area?.area_color_hex || '#8A6A52'}`">
-              {{ colorCanal(g.gest_canal) }}
+              {{ iconoCanal(g.gest_canal) }}
             </div>
             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <AreaBadge v-if="g.prospecto?.area"

@@ -17,6 +17,12 @@ describe('HistorialItem', () => {
     expect(w.text()).not.toContain('Visita en sala');
   });
 
+  it('muestra 💬 para el canal whatsapp', () => {
+    const w = mount(HistorialItem, { props: { gestion: { ...base, gest_canal: 'whatsapp' } } });
+    expect(w.text()).toContain('💬');
+    expect(w.text()).not.toContain('📝');
+  });
+
   it.each(['2026-11-28', '2026-11-28T05:00:00.000Z'])('muestra la próxima fecha %s con formato', (f) => {
     const w = mount(HistorialItem, { props: { gestion: { ...base, gest_canal: 'llamada', gest_prox_fecha: f } } });
     expect(w.text()).toContain('28 nov 2026');

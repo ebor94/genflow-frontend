@@ -4,6 +4,7 @@
  */
 import { computed } from 'vue';
 import { fmtFecha, fmtFechaHora, fmtRelativo } from '@/utils/format';
+import { iconoCanal } from '@/utils/canales';
 
 const props = defineProps({ gestion: { type: Object, required: true } });
 
@@ -13,9 +14,7 @@ const color = computed(() => {
   return r.resultado_es_positivo ? '#2A6E47' : '#B83227';
 });
 
-const iconoCanal = computed(() => ({
-  llamada: '📞', presencial: '🤝', correo: '✉️', visita_sala: '🏛️'
-}[props.gestion.gest_canal] || '📝'));
+const icono = computed(() => iconoCanal(props.gestion.gest_canal));
 </script>
 
 <template>
@@ -23,7 +22,7 @@ const iconoCanal = computed(() => ({
        :style="`border-left-color: ${color}33`">
     <div class="absolute -left-2 top-0 w-4 h-4 rounded-full flex items-center justify-center text-[10px] bg-white border-2"
          :style="`border-color: ${color}; color: ${color}`">
-      {{ iconoCanal }}
+      {{ icono }}
     </div>
     <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
       <span class="font-semibold text-text1">{{ gestion.resultado?.resultado_nombre || 'Gestión' }}</span>
