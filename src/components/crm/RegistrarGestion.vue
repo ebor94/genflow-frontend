@@ -12,6 +12,7 @@
  */
 import { ref, computed, watch } from 'vue';
 import { useConfigStore } from '@/stores/useConfigStore';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { useGestionesStore } from '@/stores/useGestionesStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { useApiError } from '@/composables/useApiError';
@@ -39,6 +40,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'registrada', 'sala-cerrada']);
 
 const config = useConfigStore();
+const auth = useAuthStore();
 const gestiones = useGestionesStore();
 const toast = useToastStore();
 const { notify, extract } = useApiError();
@@ -47,7 +49,7 @@ const modoSala = computed(() => props.homenajeSalaId != null);
 // Quien visita el cliente de otro asesor no edita sus productos.
 const conProductos = computed(() => !props.resumenCliente);
 
-const ETIQUETAS_CANAL = { llamada: '📞 Llamada', presencial: '🤝 Presencial', correo: '✉️ Correo', visita_sala: '🏛️ Visita en sala' };
+const ETIQUETAS_CANAL = { llamada: '📞 Llamada', whatsapp: '💬 WhatsApp', presencial: '🤝 Presencial', correo: '✉️ Correo', visita_sala: '🏛️ Visita en sala' };
 function etiquetaCanal(canal) { return ETIQUETAS_CANAL[canal] || canal; }
 
 function formVacio() {
@@ -178,11 +180,19 @@ const avisoVentasPrevias = computed(() => {
   return `Este cliente ya tiene ${cuales}. Si registras otra, se suman.`;
 });
 
-const opcCanales = [
-  { value: 'llamada',    label: '📞 Llamada' },
+// WhatsApp es solo de Prenecesidad (spec 2026-11-30): se ofrece según el área
+// del prospecto. El backend aplica la misma regla.
+const esDePrenec = computed(() => {
+  const areaId = props.prospecto?.prosp_area_id;
+  return auth.areasAccesibles.some((a) => a.area_id === areaId && a.area_codigo === 'PRENEC');
+});
+
+const opcCanales = computed(() => [
+  { value: 'llamada', label: '📞 Llamada' },
+  ...(esDePrenec.value ? [{ value: 'whatsapp', label: '💬 WhatsApp' }] : []),
   { value: 'presencial', label: '🤝 Presencial' },
-  { value: 'correo',     label: '✉️ Correo' }
-];
+  { value: 'correo', label: '✉️ Correo' }
+]);
 
 function inicializar() {
   form.value = formVacio();
