@@ -24,7 +24,10 @@ Código en `mantix-backend`, rama `feat/editar-datos-cliente`.
 - El orden se mantiene: primero la relación (403), después la validación del cuerpo (422).
 - La ruta es una sola para todas las áreas, así que el permiso nuevo vale en todas, aunque la pantalla de este bloque es solo la ficha de Prenecesidad.
 
-**Validación** (`validations/crm.validation.js`, schema `personas.update`). Se agregan dos campos:
+**Validación** (`validations/crm.validation.js`, schema `personas.update`):
+- `persona_ciudad` pasa a aceptar `''` y `null`, como los demás campos opcionales. Hoy rechaza el vacío, y borrar la ciudad en la ventana daría 422.
+
+Se agregan dos campos:
 - `persona_fecha_nacimiento`:
   - día ISO sin hora, con `diaISO` de `validations/comunes.js`;
   - acepta `''` y `null`;
@@ -51,9 +54,9 @@ El controlador le pasa `req.user.usr_id`.
 
 Acepta, igual que hoy: próxima gestión (fecha y hora), prioridad, zona PAP, nota inicial, punto y fuente.
 
-**Arreglos en el controlador:**
-- **Alcance:** pasa de comparar solo el asesor a la regla única `utils/alcanceProspecto.fueraDeAlcance(req.user, req.scope, prospecto)`. Hoy, a un supervisor no se le revisa el grupo.
-- **Errores:** pasan por `next(e)`. Hoy no se atrapan, y en Express 4 una promesa rechazada en un handler async tumba el proceso.
+**Arreglo en el controlador:**
+- **Alcance:** pasa de comparar solo el asesor a la regla única `utils/alcanceProspecto.fueraDeAlcance(req.user, req.scope, prospecto)`, con `prospectos.obtenerAlcance(id)`. Hoy, a un supervisor no se le revisa el grupo.
+- **Errores:** ya llegan al manejador de errores de `/sv`, gracias a `capturarAsync` en `routes/index.js`. El controlador los reenvía con `next(e)`, como `getOne`, y eso no cambia el comportamiento.
 
 **Servicio** (`prospectos.service.actualizar(id, payload, usrId)`):
 - Guarda y escribe en la tabla de cambios en una sola transacción.
@@ -65,9 +68,7 @@ Acepta, igual que hoy: próxima gestión (fecha y hora), prioridad, zona PAP, no
 
 La regla de productos no cambia: conserva el precio ofrecido de los que siguen, pone el precio de hoy a los nuevos y admite un solo principal.
 
-**El controlador recibe los mismos dos arreglos de 1.2:**
-- alcance con `fueraDeAlcance`;
-- errores no previstos con `next(err)`. Hoy hace `throw err` dentro del handler async.
+**El controlador recibe el mismo arreglo de alcance de 1.2,** con `fueraDeAlcance` y `obtenerAlcance`. Los errores no previstos se reenvían con `next(err)` en vez de `throw err`: el resultado es el mismo, porque `capturarAsync` ya los atrapa.
 
 **Servicio** (`actualizarProductos(prospId, productos, usrId)`): dentro de su transacción, si cambió el conjunto de productos o el principal, escribe una fila:
 - campo `productos`;
@@ -198,7 +199,7 @@ Siguen el patrón de `EditarEmpresaModal.vue`: `BaseModal`, `BaseInput`, `BaseSe
 
 **Rutas de prospecto (`PUT /prospectos/:id` y `PUT /prospectos/:id/productos`)**
 - Un supervisor con un prospecto de otro grupo → 403.
-- Un error de la base → 500 por `next`, sin tumbar el proceso.
+- Un error de la base sigue respondiendo 500.
 
 **Migración `030`:** probada en Docker (MySQL 8); se puede correr dos veces sin error.
 
