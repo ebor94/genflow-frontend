@@ -16,6 +16,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { useGestionesStore } from '@/stores/useGestionesStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { useApiError } from '@/composables/useApiError';
+import { useTelefono } from '@/composables/useTelefono';
 import { prospectosApi } from '@/api/prospectosApi';
 import { salasApi } from '@/api/salasApi';
 import { ventasApi } from '@/api/ventasApi';
@@ -30,6 +31,7 @@ import BaseTextarea from '@/components/ui/BaseTextarea.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import SelectorProductos from '@/components/crm/SelectorProductos.vue';
 import ProductosVendidos from '@/components/crm/ProductosVendidos.vue';
+import FirmaCanvas from '@/components/common/FirmaCanvas.vue';
 
 const props = defineProps({
   open: { type: Boolean, required: true },
@@ -44,6 +46,7 @@ const auth = useAuthStore();
 const gestiones = useGestionesStore();
 const toast = useToastStore();
 const { notify, extract } = useApiError();
+const { capitalizar } = useTelefono();
 
 const modoSala = computed(() => props.homenajeSalaId != null);
 // Quien visita el cliente de otro asesor no edita sus productos.
@@ -194,8 +197,24 @@ const opcCanales = computed(() => [
   { value: 'correo', label: '✉️ Correo' }
 ]);
 
+// ─── Firma del cliente en la visita presencial (spec 2026-11-30, bloque 4) ───
+// Solo en Prenecesidad y con el canal Presencial: es la constancia de la visita. El
+// backend aplica la misma regla y rechaza la gestión sin firma.
+const pideFirma = computed(() => esDePrenec.value && !modoSala.value && form.value.gest_canal === 'presencial');
+
+function firmaVacia() {
+  return { imagen: '', nombre: capitalizar(props.prospecto?.persona?.persona_nombre) };
+}
+const firma = ref(firmaVacia());
+
+const constancia = computed(() => ({
+  asesor: capitalizar(auth.nombreCompleto),
+  fecha: fmtFecha(new Date(), 'D [de] MMMM [de] YYYY')
+}));
+
 function inicializar() {
   form.value = formVacio();
+  firma.value = firmaVacia();
   estadoAutomatico.value = null;
   // Cargar productos actuales del prospecto
   const actuales = (props.prospecto?.productos || []).map(p => ({
@@ -271,6 +290,10 @@ async function submit() {
     const falta = errorVenta(lineasVenta.value);
     if (falta) { toast.warning(falta); return; }
   }
+  if (pideFirma.value) {
+    if (!firma.value.imagen) { toast.warning('Falta la firma del cliente'); return; }
+    if (firma.value.nombre.trim().length < 2) { toast.warning('Escribe el nombre de quien firma'); return; }
+  }
   // Lo que se envía se decide aquí: si algo cambia mientras se guarda, no se mezcla.
   const prospId = props.prospecto?.prosp_id;
   const homenajeId = props.homenajeSalaId;
@@ -289,6 +312,7 @@ async function submit() {
     gest_duracion_seg: form.value.gest_duracion_seg || null,
     ...base
   };
+  if (pideFirma.value) gestion.firma = { imagen: firma.value.imagen, nombre: firma.value.nombre.trim() };
 
   saving.value = true;
   try {
@@ -365,6 +389,14 @@ async function submit() {
                   @update:model-value="estadoAutomatico = null" />
 
       <BaseTextarea v-model="form.gest_comentario" label="Comentario / observaciones" rows="3" />
+      <div v-if="pideFirma" data-testid="seccion-firma" class="space-y-2 border-t border-text3/10 pt-3">
+        <div class="text-sm font-semibold text-text1">✍️ Firma del cliente</div>
+        <p data-testid="texto-constancia" class="text-sm text-text2">
+          Firmo como constancia de que <strong>{{ constancia.asesor }}</strong> de Los Olivos me visitó hoy, <strong>{{ constancia.fecha }}</strong>. Esta firma se guarda solo como constancia de la visita.
+        </p>
+        <FirmaCanvas v-model="firma.imagen" />
+        <BaseInput v-model="firma.nombre" label="Nombre de quien firma" autocomplete="off" />
+      </div>
 
       <div v-if="form.gest_canal === 'llamada'" class="grid grid-cols-2 gap-3">
         <BaseInput v-model.number="form.gest_duracion_seg" label="Duración (segundos)" type="number" inputmode="numeric" placeholder="120" />

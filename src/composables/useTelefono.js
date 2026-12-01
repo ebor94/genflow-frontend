@@ -62,5 +62,5 @@ export function useTelefono() {
     return `https://wa.me/57${n}${mensaje ? `?text=${encodeURIComponent(mensaje)}` : ''}`;
   }
 
-  return { normalizar, esValido, formato, linkTel, waLink, saludoWhatsapp, primerNombre };
+  return { normalizar, esValido, formato, linkTel, waLink, saludoWhatsapp, primerNombre, capitalizar };
 }
