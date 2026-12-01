@@ -2,23 +2,24 @@
 /**
  * FirmaCanvas.vue — recuadro para que el cliente firme con el dedo, un lápiz o el mouse
  * (spec 2026-11-30, bloque 4). Entrega la firma como PNG (data URL) por v-model al
- * soltar cada trazo; '' si está vacío. La resolución interna es fija (600 × 200) para
- * que el PNG sea pequeño sin importar el tamaño de la pantalla.
+ * soltar cada trazo; '' si está vacío. La resolución interna es fija (600 × 300, proporción 2:1,
+ * la misma del recuadro en pantalla para que el trazo no se estire) para que el PNG sea
+ * pequeño sin importar el tamaño de la pantalla.
  */
 import { ref, watch, onMounted } from 'vue';
 
 const props = defineProps({
-  modelValue: { type: String, default: '' },
-  alto: { type: Number, default: 180 }
+  modelValue: { type: String, default: '' }
 });
 const emit = defineEmits(['update:modelValue']);
 
 const ANCHO_INTERNO = 600;
-const ALTO_INTERNO = 200;
+const ALTO_INTERNO = 300;
 
 const lienzo = ref(null);
 let ctx = null;
 let dibujando = false;
+let punteroActivo = null; // un solo dedo a la vez
 
 function borrar() {
   if (!ctx) return;
@@ -30,7 +31,7 @@ function preparar() {
   ctx = lienzo.value?.getContext('2d') || null;
   if (!ctx) return;
   ctx.strokeStyle = '#111827';
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 3.5;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   borrar();
@@ -47,7 +48,10 @@ function punto(e) {
 
 function empezar(e) {
   if (!ctx) return;
+  if (e.isPrimary === false) return;
+  if (e.button !== undefined && e.button !== 0) return;
   dibujando = true;
+  punteroActivo = e.pointerId;
   try { lienzo.value.setPointerCapture(e.pointerId); } catch { /* sin captura, el trazo sigue igual */ }
   const { x, y } = punto(e);
   ctx.beginPath();
@@ -57,15 +61,16 @@ function empezar(e) {
 }
 
 function mover(e) {
-  if (!dibujando) return;
+  if (!dibujando || e.pointerId !== punteroActivo) return;
   const { x, y } = punto(e);
   ctx.lineTo(x, y);
   ctx.stroke();
 }
 
-function terminar() {
-  if (!dibujando) return;
+function terminar(e) {
+  if (!dibujando || e?.pointerId !== punteroActivo) return;
   dibujando = false;
+  punteroActivo = null;
   emit('update:modelValue', lienzo.value.toDataURL('image/png'));
 }
 
@@ -89,8 +94,8 @@ onMounted(preparar);
          :class="modelValue ? 'border-sage' : 'border-dashed border-text3/40'">
       <canvas ref="lienzo" :width="ANCHO_INTERNO" :height="ALTO_INTERNO"
               aria-label="Recuadro para la firma del cliente"
-              class="block w-full bg-white cursor-crosshair"
-              :style="{ height: `${alto}px`, touchAction: 'none' }"
+              class="block w-full h-auto bg-white cursor-crosshair"
+              :style="{ aspectRatio: `${ANCHO_INTERNO} / ${ALTO_INTERNO}`, touchAction: 'none' }"
               @pointerdown.prevent="empezar" @pointermove.prevent="mover"
               @pointerup="terminar" @pointerleave="terminar" @pointercancel="terminar" />
       <div v-if="!modelValue" data-testid="firme-aqui"
