@@ -2,6 +2,8 @@
 
 Fecha: 2026-11-30. Estado: aprobado con el usuario.
 
+> **Reemplazado en parte (2026-12-01):** WhatsApp ya vale en todas las áreas, no solo en Prenecesidad. Ver `2026-12-01-whatsapp-todas-las-areas-design.md`.
+
 **Para qué:** que el asesor de Prenecesidad registre como canal "WhatsApp" las gestiones que hace por ese medio. Hoy la ventana Registrar gestión ofrece tres canales: Llamada, Presencial y Correo.
 
 **Decisiones del usuario:**

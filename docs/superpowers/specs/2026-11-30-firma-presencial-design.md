@@ -2,6 +2,8 @@
 
 Fecha: 2026-11-30. Estado: aprobado con el usuario.
 
+> **Reemplazado en parte (2026-12-01):** `reglasCanal` ya devuelve solo `{ exigeFirma }` y el 422 de WhatsApp desapareció: WhatsApp vale en todas las áreas. Ver `2026-12-01-whatsapp-todas-las-areas-design.md`.
+
 Es el cuarto y último bloque que pidió la reunión de pruebas de Prenecesidad ("Firma del cliente para cuando la gestión es presencial"). Los otros tres, y el canal WhatsApp, ya están publicados.
 
 **Para qué:** dejar constancia de que el asesor sí visitó al cliente. El supervisor puede comprobar las visitas presenciales.
