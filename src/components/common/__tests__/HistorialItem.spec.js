@@ -28,4 +28,23 @@ describe('HistorialItem', () => {
     expect(w.text()).toContain('28 nov 2026');
     expect(w.text()).not.toContain('T05:00');
   });
+
+  it('una gestión con firma dice quién firmó y abre la firma con Ver firma', async () => {
+    const w = mount(HistorialItem, {
+      props: { gestion: { ...base, gest_id: 77, gest_canal: 'presencial', firma: { gf_nombre: 'Marta Gómez', gf_created_at: '2026-11-30T10:15:00' } } },
+      global: { stubs: { VerFirmaModal: true } }
+    });
+    expect(w.find('[data-testid="firmada-por"]').text()).toBe('✍️ Firmada por Marta Gómez');
+    const modal = w.findComponent({ name: 'VerFirmaModal' });
+    expect(modal.props('open')).toBe(false);
+    expect(modal.props('gestId')).toBe(77);
+    await w.find('[data-testid="ver-firma"]').trigger('click');
+    expect(w.findComponent({ name: 'VerFirmaModal' }).props('open')).toBe(true);
+  });
+
+  it('una gestión sin firma no muestra nada de la firma', () => {
+    const w = mount(HistorialItem, { props: { gestion: { ...base, gest_canal: 'presencial', firma: null } } });
+    expect(w.find('[data-testid="firmada-por"]').exists()).toBe(false);
+    expect(w.find('[data-testid="ver-firma"]').exists()).toBe(false);
+  });
 });

@@ -2,9 +2,10 @@
 /**
  * HistorialItem.vue — item de timeline de gestión inmutable.
  */
-import { computed } from 'vue';
+import { ref, computed } from 'vue';
 import { fmtFecha, fmtFechaHora, fmtRelativo } from '@/utils/format';
 import { iconoCanal } from '@/utils/canales';
+import VerFirmaModal from '@/components/common/VerFirmaModal.vue';
 
 const props = defineProps({ gestion: { type: Object, required: true } });
 
@@ -15,6 +16,8 @@ const color = computed(() => {
 });
 
 const icono = computed(() => iconoCanal(props.gestion.gest_canal));
+
+const verFirma = ref(false);
 </script>
 
 <template>
@@ -41,5 +44,11 @@ const icono = computed(() => iconoCanal(props.gestion.gest_canal));
       <span v-if="gestion.gest_duracion_seg">· {{ Math.floor(gestion.gest_duracion_seg / 60) }}m {{ gestion.gest_duracion_seg % 60 }}s</span>
       <span v-if="gestion.gest_prox_fecha">· próx: {{ fmtFecha(gestion.gest_prox_fecha) }} {{ gestion.gest_prox_hora?.slice(0,5) || '' }}</span>
     </div>
+    <div v-if="gestion.firma" class="text-xs text-text3 mt-1 flex flex-wrap items-center gap-2">
+      <span data-testid="firmada-por">✍️ Firmada por {{ gestion.firma.gf_nombre }}</span>
+      <button type="button" data-testid="ver-firma" class="text-sage font-semibold hover:underline"
+              @click="verFirma = true">Ver firma</button>
+    </div>
+    <VerFirmaModal v-if="gestion.firma" :open="verFirma" :gest-id="gestion.gest_id" @close="verFirma = false" />
   </div>
 </template>
