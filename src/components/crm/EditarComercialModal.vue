@@ -1,6 +1,7 @@
 <script setup>
 /**
- * EditarComercialModal — fuente, punto, prioridad y nota inicial del prospecto.
+ * EditarComercialModal — fuente, punto, prioridad, número de orden (contrato) y
+ * nota inicial del prospecto.
  *
  *   <EditarComercialModal v-model:open="show" :prospecto="p" @guardado="cargar" />
  *
@@ -13,6 +14,7 @@ import { useProspectosStore } from '@/stores/useProspectosStore';
 import { useConfigStore } from '@/stores/useConfigStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { useApiError } from '@/composables/useApiError';
+import { MAX_ORDEN_SERVICIO, limpiarOrden } from '@/utils/ordenServicio';
 
 import BaseModal from '@/components/ui/BaseModal.vue';
 import BaseSelect from '@/components/ui/BaseSelect.vue';
@@ -61,6 +63,7 @@ function inicial(p) {
     prosp_fuente_id:    p?.prosp_fuente_id == null ? '' : String(p.prosp_fuente_id),
     prosp_punto_id:     p?.prosp_punto_id == null ? '' : String(p.prosp_punto_id),
     prosp_prioridad:    String(p?.prosp_prioridad ?? 3),
+    prosp_orden_servicio: p?.prosp_orden_servicio ?? '',
     prosp_nota_inicial: p?.prosp_nota_inicial ?? ''
   };
 }
@@ -76,6 +79,8 @@ const cambios = computed(() => {
   if (f.prosp_fuente_id !== base.prosp_fuente_id) c.prosp_fuente_id = f.prosp_fuente_id ? Number(f.prosp_fuente_id) : null;
   if (f.prosp_punto_id !== base.prosp_punto_id) c.prosp_punto_id = f.prosp_punto_id ? Number(f.prosp_punto_id) : null;
   if (f.prosp_prioridad !== base.prosp_prioridad) c.prosp_prioridad = Number(f.prosp_prioridad);
+  const orden = limpiarOrden(f.prosp_orden_servicio);
+  if (orden !== limpiarOrden(base.prosp_orden_servicio)) c.prosp_orden_servicio = orden || null;
   const nota = (f.prosp_nota_inicial ?? '').trim();
   if (nota !== base.prosp_nota_inicial.trim()) c.prosp_nota_inicial = nota;
   return c;
@@ -119,6 +124,11 @@ async function guardar() {
         </select>
       </div>
       <BaseSelect v-model="form.prosp_prioridad" label="Prioridad (1-5)" :options="OPC_PRIORIDAD" data-testid="campo-prioridad" />
+      <div>
+        <label class="sv-label" for="editar-comercial-orden">Número de orden (contrato)</label>
+        <input id="editar-comercial-orden" v-model="form.prosp_orden_servicio" data-testid="campo-orden"
+               class="sv-input" :maxlength="MAX_ORDEN_SERVICIO" placeholder="Ej. 42662" autocomplete="off" />
+      </div>
     </div>
     <BaseTextarea v-model="form.prosp_nota_inicial" label="Nota inicial" class="mt-3" data-testid="campo-nota" />
 

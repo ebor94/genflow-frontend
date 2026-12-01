@@ -91,6 +91,35 @@ describe('EditarComercialModal', () => {
     expect(w.emitted('update:open')).toEqual([[false]]);
   });
 
+  it('abre con el número de orden actual y el campo admite hasta 20 caracteres', () => {
+    const { w } = montar({ ...PROSP, prosp_orden_servicio: '42662' });
+    expect(sel(w, 'campo-orden').element.value).toBe('42662');
+    expect(sel(w, 'campo-orden').attributes('maxlength')).toBe('20');
+    expect(sel(w, 'campo-orden').attributes('placeholder')).toBe('Ej. 42662');
+    expect(w.get('label[for="editar-comercial-orden"]').text()).toBe('Número de orden (contrato)');
+  });
+
+  it('el número de orden se envía sin espacios', async () => {
+    const { w, store } = montar();
+    await sel(w, 'campo-orden').setValue(' 42 662 ');
+    await guardar(w);
+    expect(store.actualizar).toHaveBeenCalledWith(900, { prosp_orden_servicio: '42662' });
+  });
+
+  it('borrar el número de orden lo envía como null', async () => {
+    const { w, store } = montar({ ...PROSP, prosp_orden_servicio: '42662' });
+    await sel(w, 'campo-orden').setValue('   ');
+    await guardar(w);
+    expect(store.actualizar).toHaveBeenCalledWith(900, { prosp_orden_servicio: null });
+  });
+
+  it('el mismo número con espacios no cuenta como cambio', async () => {
+    const { w, store } = montar({ ...PROSP, prosp_orden_servicio: '42662' });
+    await sel(w, 'campo-orden').setValue(' 42662');
+    await guardar(w);
+    expect(store.actualizar).not.toHaveBeenCalled();
+  });
+
   it('error: aviso y sigue abierta', async () => {
     const { w, store, toast } = montar();
     store.actualizar.mockRejectedValue({ response: { data: { message: 'Fuera de tu grupo' } } });

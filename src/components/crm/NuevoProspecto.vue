@@ -16,6 +16,7 @@ import { useApiError } from '@/composables/useApiError';
 import { useTelefono } from '@/composables/useTelefono';
 import { personasApi } from '@/api/personasApi';
 import { tieneTipos } from '@/utils/catalogoProductos';
+import { MAX_ORDEN_SERVICIO, limpiarOrden } from '@/utils/ordenServicio';
 
 import BaseModal from '@/components/ui/BaseModal.vue';
 import BaseInput from '@/components/ui/BaseInput.vue';
@@ -65,6 +66,7 @@ const prospecto = ref({
   prosp_estado_id: '',
   prosp_prioridad: 3,
   prosp_nota_inicial: '',
+  prosp_orden_servicio: '',
   productos: []
 });
 
@@ -102,7 +104,7 @@ watch(() => props.open, (v) => {
       persona_telefono_alterno: '', persona_email: '', persona_direccion: '', persona_barrio: '',
       persona_documento_tipo: '', persona_documento_num: '' };
     prospecto.value = { prosp_fuente_id: '', prosp_punto_id: '', prosp_estado_id: '',
-      prosp_prioridad: 3, prosp_nota_inicial: '', productos: [] };
+      prosp_prioridad: 3, prosp_nota_inicial: '', prosp_orden_servicio: '', productos: [] };
     // Pre-seleccionar primer estado
     if (opcEstadosIniciales.value.length) {
       prospecto.value.prosp_estado_id = opcEstadosIniciales.value[0].value;
@@ -169,6 +171,7 @@ async function crear() {
       prosp_prioridad: prospecto.value.prosp_prioridad,
       prosp_subproceso: props.subproceso || null,   // SVC: 'recuperacion'
       prosp_nota_inicial: prospecto.value.prosp_nota_inicial || null,
+      prosp_orden_servicio: limpiarOrden(prospecto.value.prosp_orden_servicio) || undefined,
       productos: prospecto.value.productos
     };
     const p = await store.crear(payload);
@@ -258,6 +261,11 @@ function descartarExistente() {
           <BaseSelect v-model="prospecto.prosp_punto_id"  label="Punto"   :options="opcPuntos" />
           <BaseSelect v-model="prospecto.prosp_estado_id" label="Estado inicial" :options="opcEstadosIniciales" required />
           <BaseSelect v-model="prospecto.prosp_prioridad" label="Prioridad (1-5)" :options="[1,2,3,4,5].map(n=>({value:n,label:String(n)}))" />
+          <div>
+            <label class="sv-label" for="nuevo-prospecto-orden">Número de orden (contrato)</label>
+            <input id="nuevo-prospecto-orden" v-model="prospecto.prosp_orden_servicio" data-testid="campo-orden"
+                   class="sv-input" :maxlength="MAX_ORDEN_SERVICIO" placeholder="Ej. 42662" autocomplete="off" />
+          </div>
         </div>
 
         <div>
