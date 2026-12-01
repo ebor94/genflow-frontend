@@ -84,7 +84,7 @@ Orden de las respuestas:
 2. Prospecto que no existe (404) o fuera de tu alcance (403).
 3. `reglasCanal(req.body.gest_canal, p.prosp_area_id)`:
    - Si `!permitido`: 422 `VALIDATION_ERROR` "El canal WhatsApp solo está disponible en Prenecesidad", como hoy.
-   - Si `exigeFirma` y no llegó `firma`: 422 `VALIDATION_ERROR` "La gestión presencial en Prenecesidad requiere la firma del cliente".
+   - Si `exigeFirma` y no llegó `firma`: 422 `VALIDATION_ERROR` "La gestión presencial en Prenecesidad requiere la firma del cliente. Si no ves el recuadro para firmar, cierra GenFlow y vuelve a abrirlo." (revisión final: en la práctica solo lo ven las versiones viejas de GenFlow).
    - Si llegó `firma` y `!exigeFirma`: se borra del cuerpo antes de crear y no se guarda.
 4. `gestiones.crear(req.body, req.user.usr_id)`.
 
@@ -111,6 +111,7 @@ Orden de las respuestas:
   - después, `prospectoVisible(req, res, gest_prosp_id)` con `fueraDeAlcance`, que es la regla del historial (404/403);
   - sin firma: 404 `NOT_FOUND` "Firma no encontrada";
   - si no, 200 con `{ nombre, fecha, imagen }`.
+  - La respuesta lleva `Cache-Control: no-store`, para que la firma no quede guardada en cachés (revisión final).
 - **Formato de `fecha`:** texto `'YYYY-MM-DD HH:mm'` en hora de Bogotá. Lo da MySQL con `DATE_FORMAT(gf_created_at, '%Y-%m-%d %H:%i')`, pedido como atributo en la consulta, así que nunca sale un `Date`. La sesión de Sequelize ya usa `-05:00`.
 
 ## 2. GenFlow
@@ -119,13 +120,15 @@ Código en `crm-frontend`, worktree `.wt/crm-frontend-firma`, rama `feat/firma-p
 
 ### 2.1 Componente nuevo `src/components/common/FirmaCanvas.vue`
 
-- **Props y salida:** `v-model` (`modelValue: String`, default `''`) y `alto` (Number, default 180).
+- **Props y salida:** `v-model` (`modelValue: String`, default `''`).
 - **Lienzo:**
-  - `<canvas>` con resolución interna fija de 600 × 200, mostrado al 100 % del ancho con el alto de `alto`;
+  - `<canvas>` con resolución interna fija de 600 × 300, mostrado al 100 % del ancho con `aspect-ratio: 600 / 300` (unos 150 px de alto en un celular). Revisión final: con un alto fijo la imagen quedaba estirada en el celular;
   - fondo blanco, trazo `#111827` de 2,5 px, puntas redondeadas.
 - **Eventos:**
   - Usa *pointer events* (`pointerdown`, `pointermove`, `pointerup`, `pointerleave`) con `setPointerCapture`, para que dedo, lápiz y mouse funcionen igual.
-  - Las coordenadas se escalan del tamaño en pantalla a los 600 × 200 internos.
+  - Las coordenadas se escalan del tamaño en pantalla a los 600 × 300 internos. Con la misma proporción, la escala es igual en los dos ejes.
+  - Un solo dedo a la vez: se ignora un puntero que no es el principal o un botón distinto del izquierdo, y los eventos de otro puntero mientras hay un trazo activo.
+  - El trazo es de 3,5 px internos.
   - `touch-action: none`, para que la ventana no se mueva mientras se firma.
 - **Qué emite:** al soltar cada trazo, `update:modelValue` con `canvas.toDataURL('image/png')`.
 - **Cómo se ve:**
@@ -136,14 +139,15 @@ Código en `crm-frontend`, worktree `.wt/crm-frontend-firma`, rama `feat/firma-p
 
 ### 2.2 Registrar gestión (`src/components/crm/RegistrarGestion.vue`)
 
-- **Cuándo se muestra:** si `esDePrenec` (la regla que ya existe para WhatsApp) y `form.gest_canal === 'presencial'`, y no en modo sala, aparece la sección "Firma del cliente" después del comentario.
+- **Cuándo se muestra:** si el cliente es de Prenecesidad (`esDePrenec`, la regla de WhatsApp, o `prosp_area_id === AREAS.PRENEC`, para que un SUPER_ADMIN sin esa área en su lista no quede bloqueado) y `form.gest_canal === 'presencial'`, y no en modo sala, aparece la sección "Firma del cliente" después del comentario.
+- **Al salir de Presencial** la imagen se descarta (el nombre se conserva), porque al volver el recuadro nace en blanco.
 - **Texto de la constancia:**
   > Firmo como constancia de que **{asesor}** de Los Olivos me visitó hoy, **{fecha}**. Esta firma se guarda solo como constancia de la visita.
   - `{asesor}` es `auth.nombreCompleto` capitalizado con la misma función del saludo de WhatsApp: `capitalizar`, que `useTelefono` pasa a exportar.
   - `{fecha}` es la de hoy en formato largo, "30 de noviembre de 2026" (dayjs `D [de] MMMM [de] YYYY`, español).
 - **Campos:**
   - `FirmaCanvas` con `v-model="firma.imagen"`.
-  - `BaseInput` "Nombre de quien firma" con `v-model="firma.nombre"`. Arranca con `prospecto.persona.persona_nombre` capitalizado.
+  - `BaseInput` "Nombre de quien firma" con `v-model="firma.nombre"`. Arranca con nombre y apellido del cliente capitalizados; si el nombre es `(sin nombre)` o está vacío, arranca vacío.
 - **Al abrir la ventana (`inicializar`):** la firma vuelve a vacío y el nombre al del cliente.
 - **Al registrar**, si la sección está visible:
   - sin imagen: `toast.warning('Falta la firma del cliente')` y no se envía nada;
@@ -190,6 +194,7 @@ Código en `crm-frontend`, worktree `.wt/crm-frontend-firma`, rama `feat/firma-p
   - id no numérico, gestión inexistente o gestión sin firma: 404;
   - fuera de alcance: 403;
   - si no, 200 con `{ nombre, fecha, imagen }`.
+  - La respuesta lleva `Cache-Control: no-store`, para que la firma no quede guardada en cachés (revisión final).
 - **Servicio:**
   - `crear` guarda la firma con la misma transacción;
   - si `SvGestionFirma.create` falla, hay rollback y el error sube;
@@ -235,7 +240,7 @@ Con el sí del usuario en cada paso.
 3. **GenFlow:** respaldo, `publicar-genflow.sh` y paridad de los assets y del index en los dos hosts.
 
 **El orden es obligatorio:**
-- **Backend antes de la 031:** el historial de gestiones falla en todas las áreas, porque incluye la tabla nueva.
+- **Backend antes de la 031:** al arrancar, `sequelize.sync` crea la tabla por su cuenta (con otra llave foránea, `…_ibfk_1` con `ON DELETE CASCADE`, y sin el valor por defecto de la fecha), y la 031 ya no hace nada. El archivo de después en Workbench muestra el nombre de la llave foránea para detectarlo.
 - **GenFlow antes del backend:** el backend viejo descarta en silencio el campo `firma` (validación con `stripUnknown`), y esas gestiones quedan sin firma.
 
 ## 5. Fuera de alcance
