@@ -26,6 +26,7 @@ import ReasignarProspectoModal from '@/components/crm/ReasignarProspectoModal.vu
 import EditarPersonaModal from '@/components/crm/EditarPersonaModal.vue';
 import EditarComercialModal from '@/components/crm/EditarComercialModal.vue';
 import EditarProductosModal from '@/components/crm/EditarProductosModal.vue';
+import OrdenServicioCliente from '@/components/crm/OrdenServicioCliente.vue';
 
 const route  = useRoute();
 const router = useRouter();
@@ -211,12 +212,16 @@ function llamar() {
             <div v-if="p.punto" class="flex"><dt class="text-text3 w-28">Punto</dt><dd>{{ p.punto.punto_nombre }}</dd></div>
             <div v-if="p.lista" class="flex"><dt class="text-text3 w-28">Lista</dt><dd>{{ p.lista.lista_nombre }}</dd></div>
             <div class="flex"><dt class="text-text3 w-28">Prioridad</dt><dd>{{ p.prosp_prioridad }} / 5</dd></div>
+            <div v-if="p.prosp_orden_servicio" class="flex" data-testid="dato-orden"><dt class="text-text3 w-28">N.º de orden</dt><dd>{{ p.prosp_orden_servicio }}</dd></div>
             <div v-if="p.prosp_created_at" class="flex" data-testid="dato-creado"><dt class="text-text3 w-28">Creado</dt><dd>{{ fmtFecha(p.prosp_created_at) }}</dd></div>
             <div v-if="p.prosp_sap_contrato_id" class="flex" data-testid="dato-sap"><dt class="text-text3 w-28">Contrato SAP</dt><dd>{{ p.prosp_sap_contrato_id }}</dd></div>
             <div v-if="p.prosp_fecha_inicio_convenio || p.prosp_fecha_vencimiento_convenio" class="flex" data-testid="dato-convenio"><dt class="text-text3 w-28">Convenio</dt><dd>{{ convenio }}</dd></div>
           </dl>
         </div>
       </section>
+
+      <!-- Orden de servicio del ERP (spec 2026-12-01) -->
+      <OrdenServicioCliente v-if="p.prosp_orden_servicio" :prosp-id="p.prosp_id" :contrato="p.prosp_orden_servicio" />
 
       <!-- Productos -->
       <section class="sv-card p-4 mb-4">
