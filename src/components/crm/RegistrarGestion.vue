@@ -184,19 +184,19 @@ const avisoVentasPrevias = computed(() => {
   return `Este cliente ya tiene ${cuales}. Si registras otra, se suman.`;
 });
 
-// WhatsApp es solo de Prenecesidad (spec 2026-11-30): se ofrece según el área
-// del prospecto. El backend aplica la misma regla.
+// ¿El prospecto es de Prenecesidad? Lo usa la firma de la visita presencial (pideFirma).
 const esDePrenec = computed(() => {
   const areaId = props.prospecto?.prosp_area_id;
   return auth.areasAccesibles.some((a) => a.area_id === areaId && a.area_codigo === 'PRENEC');
 });
 
-const opcCanales = computed(() => [
+// Los cuatro canales valen en todas las áreas (spec 2026-12-01). El backend aplica la misma regla.
+const opcCanales = [
   { value: 'llamada', label: '📞 Llamada' },
-  ...(esDePrenec.value ? [{ value: 'whatsapp', label: '💬 WhatsApp' }] : []),
+  { value: 'whatsapp', label: '💬 WhatsApp' },
   { value: 'presencial', label: '🤝 Presencial' },
   { value: 'correo', label: '✉️ Correo' }
-]);
+];
 
 // ─── Firma del cliente en la visita presencial (spec 2026-11-30, bloque 4) ───
 // Solo en Prenecesidad y con el canal Presencial: es la constancia de la visita. El

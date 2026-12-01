@@ -44,14 +44,14 @@ describe('RegistrarGestion: canal WhatsApp', () => {
     expect(canales(w)).toEqual(['📞 Llamada', '💬 WhatsApp', '🤝 Presencial', '✉️ Correo']);
   });
 
-  it('en otra área quedan los tres canales de siempre', async () => {
+  it('en otra área también ofrece Llamada, WhatsApp, Presencial y Correo, en ese orden', async () => {
     const w = await abrir(2);
-    expect(canales(w)).toEqual(['📞 Llamada', '🤝 Presencial', '✉️ Correo']);
+    expect(canales(w)).toEqual(['📞 Llamada', '💬 WhatsApp', '🤝 Presencial', '✉️ Correo']);
   });
 
-  it('si el área del prospecto no está en las del usuario, no ofrece WhatsApp', async () => {
+  it('si el área del prospecto no está en las del usuario (p. ej. un SUPER_ADMIN), también ofrece WhatsApp', async () => {
     const w = await abrir(1, { areas: [{ area_id: 2, area_codigo: 'PREV-EMP' }] });
-    expect(canales(w)).not.toContain('💬 WhatsApp');
+    expect(canales(w)).toContain('💬 WhatsApp');
   });
 
   it('el canal por defecto sigue siendo Llamada', async () => {
@@ -70,6 +70,20 @@ describe('RegistrarGestion: canal WhatsApp', () => {
     expect(useGestionesStore(pinia).registrar).toHaveBeenCalledWith(expect.objectContaining({
       gest_prosp_id: 900, gest_canal: 'whatsapp', gest_duracion_seg: null
     }));
+  });
+
+  it('con WhatsApp en otra área envía gest_canal whatsapp y no pide firma', async () => {
+    const w = await abrir(2);
+    await selectCanal(w).setValue('whatsapp');
+    expect(w.find('[data-testid="seccion-firma"]').exists()).toBe(false);
+    await w.findAll('select')[1].setValue('3');
+    await w.findAll('button').find((b) => b.text().trim() === 'Registrar').trigger('click');
+    await flushPromises();
+    const registrar = useGestionesStore(pinia).registrar;
+    expect(registrar).toHaveBeenCalledWith(expect.objectContaining({
+      gest_prosp_id: 900, gest_canal: 'whatsapp', gest_duracion_seg: null
+    }));
+    expect(registrar.mock.calls[0][0]).not.toHaveProperty('firma');
   });
 
   it('la última gestión por WhatsApp de otro asesor se lee como 💬 WhatsApp', async () => {
