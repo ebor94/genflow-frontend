@@ -20,6 +20,7 @@ import { useTelefono } from '@/composables/useTelefono';
 import { prospectosApi } from '@/api/prospectosApi';
 import { salasApi } from '@/api/salasApi';
 import { ventasApi } from '@/api/ventasApi';
+import { AREAS } from '@/utils/areasIds';
 import { tieneTipos } from '@/utils/catalogoProductos';
 import { lineasIniciales, porDefinir, errorVenta, itemsVenta, nuevaClave, diaVenta } from '@/utils/ventas';
 import { fmtCOP, fmtFecha, fmtFechaHora } from '@/utils/format';
@@ -200,12 +201,23 @@ const opcCanales = computed(() => [
 // ─── Firma del cliente en la visita presencial (spec 2026-11-30, bloque 4) ───
 // Solo en Prenecesidad y con el canal Presencial: es la constancia de la visita. El
 // backend aplica la misma regla y rechaza la gestión sin firma.
-const pideFirma = computed(() => esDePrenec.value && !modoSala.value && form.value.gest_canal === 'presencial');
+// Se decide también por el área del prospecto: auth.areasAccesibles no siempre la trae
+// (p. ej. un SUPER_ADMIN) y el backend la exige igual.
+const pideFirma = computed(() =>
+  (esDePrenec.value || props.prospecto?.prosp_area_id === AREAS.PRENEC)
+  && !modoSala.value && form.value.gest_canal === 'presencial');
 
 function firmaVacia() {
-  return { imagen: '', nombre: capitalizar(props.prospecto?.persona?.persona_nombre) };
+  const persona = props.prospecto?.persona;
+  const nom = String(persona?.persona_nombre || '').trim();
+  const sinNombre = !nom || nom.toLowerCase() === '(sin nombre)';
+  return { imagen: '', nombre: sinNombre ? '' : capitalizar(`${nom} ${persona?.persona_apellido || ''}`) };
 }
 const firma = ref(firmaVacia());
+
+// Al salir de Presencial el recuadro se desmonta; al volver nace en blanco, así que la
+// imagen vieja no puede quedar marcada como "registrada". El nombre se conserva.
+watch(pideFirma, (visible) => { if (!visible) firma.value.imagen = ''; });
 
 const constancia = computed(() => ({
   asesor: capitalizar(auth.nombreCompleto),
