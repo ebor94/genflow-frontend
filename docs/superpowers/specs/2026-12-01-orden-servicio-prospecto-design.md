@@ -62,6 +62,7 @@ El homenaje en curso ya trae `contrato` (`homenajesSala.repo`, columna `a.contra
 - **Prospecto nuevo:** el `SvProspecto.create` incluye `prosp_orden_servicio`. Como los demás datos de la creación, no deja registro de cambios.
 - **Prospecto activo que ya existía:**
   - Si su `prosp_orden_servicio` está vacío, se actualiza dentro de la misma transacción.
+  - La condición de "vacío" va también en el WHERE del UPDATE. Así, un número que alguien guardó desde la ficha en ese mismo instante no se pisa. El registro de cambios se escribe solo si de verdad se actualizó la fila (ajuste de la revisión final).
   - El cambio queda con `registrarCambios`: `entidad: 'prospecto'`, `campos: ['prosp_orden_servicio']`, a nombre del asesor que atiende (`user.usr_id`).
   - Si el campo ya tenía un número, no se toca.
 - **Lo que no cambia:** si el homenaje ya estaba vinculado (`existente`), la respuesta sale como hoy y no se toca el prospecto. El log `[SALA_ATENDER]` también sigue igual.
@@ -112,6 +113,10 @@ Devuelve:
 - **Sin número de orden** responde `{ contrato: null, encontrada: null, erp_error: null, servicio: null, contratante: null }`. No consulta ni H360 ni el ERP.
 - **Con número de orden** responde `{ contrato, ...deContrato(contrato) }`.
 - **Solo lee:** no escribe en el ERP, en H360 ni en sv.
+- **Deja rastro de quién consultó** (decisión del usuario en la revisión final):
+  - Cualquier asesor puede anotar cualquier número de orden en un prospecto suyo y ver el contratante de esa orden.
+  - Por eso cada consulta al ERP deja en el log `[PROSPECTO_ORDEN] prosp_id=… usr_id=… encontrada=…`. Lleva solo identificadores: ni el número de orden, ni nombres, ni teléfonos.
+  - No deja línea cuando responde 404 o 403, ni cuando el prospecto no tiene número.
 
 ## 3. GenFlow
 
