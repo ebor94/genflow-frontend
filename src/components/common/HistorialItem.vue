@@ -5,6 +5,7 @@
 import { ref, computed } from 'vue';
 import { fmtFecha, fmtFechaHora, fmtRelativo } from '@/utils/format';
 import { iconoCanal } from '@/utils/canales';
+import { nombreMotivoNoCompra } from '@/utils/motivosNoCompra';
 import VerFirmaModal from '@/components/common/VerFirmaModal.vue';
 
 const props = defineProps({ gestion: { type: Object, required: true } });
@@ -38,6 +39,7 @@ const verFirma = ref(false);
       </span>
     </div>
     <p v-if="gestion.gest_comentario" class="text-sm text-text2 mt-1 whitespace-pre-line">{{ gestion.gest_comentario }}</p>
+    <p v-if="gestion.gest_motivo_no_compra" data-testid="motivo-no-compra" class="text-xs text-text2 mt-1">Motivo de no compra: {{ nombreMotivoNoCompra(gestion.gest_motivo_no_compra) }}</p>
     <div class="text-xs text-text3 mt-1 flex items-center gap-2">
       <span v-if="gestion.asesor">por {{ gestion.asesor.usr_nombre }} {{ gestion.asesor.usr_apellido }}</span>
       <span v-if="gestion.gest_canal === 'visita_sala'">· Visita en sala</span>

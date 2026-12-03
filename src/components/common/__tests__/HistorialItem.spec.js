@@ -47,4 +47,14 @@ describe('HistorialItem', () => {
     expect(w.find('[data-testid="firmada-por"]').exists()).toBe(false);
     expect(w.find('[data-testid="ver-firma"]').exists()).toBe(false);
   });
+
+  it('una gestión que descartó muestra el motivo de no compra', () => {
+    const w = mount(HistorialItem, { props: { gestion: { ...base, gest_canal: 'llamada', gest_motivo_no_compra: 'SITUACION_ECONOMICA' } } });
+    expect(w.get('[data-testid="motivo-no-compra"]').text()).toBe('Motivo de no compra: Situación económica');
+  });
+
+  it('las demás gestiones no muestran motivo', () => {
+    const w = mount(HistorialItem, { props: { gestion: { ...base, gest_canal: 'llamada' } } });
+    expect(w.find('[data-testid="motivo-no-compra"]').exists()).toBe(false);
+  });
 });

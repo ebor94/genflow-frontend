@@ -12,6 +12,8 @@ import { personasApi } from '@/api/personasApi';
 import { salasApi } from '@/api/salasApi';
 import { detalleInteres } from '@/utils/catalogoProductos';
 import { fmtFecha, fmtNacimiento } from '@/utils/format';
+import { nombreMotivoNoCompra } from '@/utils/motivosNoCompra';
+import { textoDiaPago } from '@/utils/diaPago';
 
 import StatusPill from '@/components/common/StatusPill.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
@@ -145,6 +147,7 @@ function llamar() {
           </div>
           <div class="flex items-center gap-2">
             <StatusPill v-if="p.estado" :label="p.estado.estado_nombre" :color-hex="p.estado.estado_color_hex || '#8A6A52'" />
+            <span v-if="p.prosp_motivo_no_compra" data-testid="motivo-no-compra" class="text-xs text-text3">Motivo: {{ nombreMotivoNoCompra(p.prosp_motivo_no_compra) }}</span>
             <BaseButton v-if="auth.puedeReasignar" variant="secondary" size="sm" @click="showReasignar = true">
               🔄 Reasignar
             </BaseButton>
@@ -213,6 +216,7 @@ function llamar() {
             <div v-if="p.lista" class="flex"><dt class="text-text3 w-28">Lista</dt><dd>{{ p.lista.lista_nombre }}</dd></div>
             <div class="flex"><dt class="text-text3 w-28">Prioridad</dt><dd>{{ p.prosp_prioridad }} / 5</dd></div>
             <div v-if="p.prosp_orden_servicio" class="flex" data-testid="dato-orden"><dt class="text-text3 w-28">N.º de orden</dt><dd>{{ p.prosp_orden_servicio }}</dd></div>
+            <div v-if="p.prosp_dia_pago" class="flex" data-testid="dato-dia-pago"><dt class="text-text3 w-28">Día de pago</dt><dd>{{ textoDiaPago(p.prosp_dia_pago) }}</dd></div>
             <div v-if="p.prosp_created_at" class="flex" data-testid="dato-creado"><dt class="text-text3 w-28">Creado</dt><dd>{{ fmtFecha(p.prosp_created_at) }}</dd></div>
             <div v-if="p.prosp_sap_contrato_id" class="flex" data-testid="dato-sap"><dt class="text-text3 w-28">Contrato SAP</dt><dd>{{ p.prosp_sap_contrato_id }}</dd></div>
             <div v-if="p.prosp_fecha_inicio_convenio || p.prosp_fecha_vencimiento_convenio" class="flex" data-testid="dato-convenio"><dt class="text-text3 w-28">Convenio</dt><dd>{{ convenio }}</dd></div>
