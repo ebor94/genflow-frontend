@@ -1,6 +1,6 @@
 <script setup>
 /**
- * EditarComercialModal — fuente, punto, prioridad, número de orden (contrato) y
+ * EditarComercialModal — fuente, punto, prioridad, número de orden (contrato), día de pago y
  * nota inicial del prospecto.
  *
  *   <EditarComercialModal v-model:open="show" :prospecto="p" @guardado="cargar" />
@@ -15,6 +15,8 @@ import { useConfigStore } from '@/stores/useConfigStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { useApiError } from '@/composables/useApiError';
 import { MAX_ORDEN_SERVICIO, limpiarOrden } from '@/utils/ordenServicio';
+import { AREAS } from '@/utils/areasIds';
+import { DIAS_DEL_MES } from '@/utils/diaPago';
 
 import BaseModal from '@/components/ui/BaseModal.vue';
 import BaseSelect from '@/components/ui/BaseSelect.vue';
@@ -64,9 +66,15 @@ function inicial(p) {
     prosp_punto_id:     p?.prosp_punto_id == null ? '' : String(p.prosp_punto_id),
     prosp_prioridad:    String(p?.prosp_prioridad ?? 3),
     prosp_orden_servicio: p?.prosp_orden_servicio ?? '',
+    prosp_dia_pago:     p?.prosp_dia_pago == null ? '' : String(p.prosp_dia_pago),
     prosp_nota_inicial: p?.prosp_nota_inicial ?? ''
   };
 }
+
+// El día de pago se fija al cerrar la venta (spec 2026-12-03) y aquí se corrige. Aparece si el
+// cliente ya tiene uno, o si es de Prenecesidad con la venta cerrada.
+const muestraDiaPago = computed(() => props.prospecto?.prosp_dia_pago != null
+  || (props.prospecto?.prosp_area_id === AREAS.PRENEC && !!props.prospecto?.estado?.estado_es_ganado));
 
 watch(() => props.open, (v) => {
   if (v) form.value = inicial(props.prospecto);
@@ -81,6 +89,7 @@ const cambios = computed(() => {
   if (f.prosp_prioridad !== base.prosp_prioridad) c.prosp_prioridad = Number(f.prosp_prioridad);
   const orden = limpiarOrden(f.prosp_orden_servicio);
   if (orden !== limpiarOrden(base.prosp_orden_servicio)) c.prosp_orden_servicio = orden || null;
+  if (f.prosp_dia_pago !== base.prosp_dia_pago) c.prosp_dia_pago = f.prosp_dia_pago ? Number(f.prosp_dia_pago) : null;
   const nota = (f.prosp_nota_inicial ?? '').trim();
   if (nota !== base.prosp_nota_inicial.trim()) c.prosp_nota_inicial = nota;
   return c;
@@ -128,6 +137,13 @@ async function guardar() {
         <label class="sv-label" for="editar-comercial-orden">Número de orden (contrato)</label>
         <input id="editar-comercial-orden" v-model="form.prosp_orden_servicio" data-testid="campo-orden"
                class="sv-input" :maxlength="MAX_ORDEN_SERVICIO" placeholder="Ej. 42662" autocomplete="off" />
+      </div>
+      <div v-if="muestraDiaPago">
+        <label class="sv-label" for="editar-comercial-dia-pago">Día de pago (cada mes)</label>
+        <select id="editar-comercial-dia-pago" v-model="form.prosp_dia_pago" data-testid="campo-dia-pago" class="sv-input">
+          <option value="">Sin día</option>
+          <option v-for="d in DIAS_DEL_MES" :key="d" :value="String(d)">{{ d }}</option>
+        </select>
       </div>
     </div>
     <BaseTextarea v-model="form.prosp_nota_inicial" label="Nota inicial" class="mt-3" data-testid="campo-nota" />

@@ -17,6 +17,8 @@ import { useTelefono } from '@/composables/useTelefono';
 import { personasApi } from '@/api/personasApi';
 import { tieneTipos } from '@/utils/catalogoProductos';
 import { MAX_ORDEN_SERVICIO, limpiarOrden } from '@/utils/ordenServicio';
+import { AREAS } from '@/utils/areasIds';
+import { ESTADO_DESCARTADO } from '@/utils/motivosNoCompra';
 
 import BaseModal from '@/components/ui/BaseModal.vue';
 import BaseInput from '@/components/ui/BaseInput.vue';
@@ -92,6 +94,8 @@ const opcEstadosIniciales = computed(() => (config.actual?.estados || [])
   .filter(e => e.estado_grupo_id === grupoIdEffective.value && e.estado_activo)
   // Donde se registran ventas, el contrato se cierra con una gestión, no al crear el cliente.
   .filter(e => !(conTipos.value && e.estado_es_ganado))
+  // En Prenecesidad, descartar pide el motivo de no compra: se hace con una gestión (spec 2026-12-03).
+  .filter(e => !(Number(areaIdEffective.value) === AREAS.PRENEC && e.estado_codigo === ESTADO_DESCARTADO))
   .sort((a, b) => a.estado_orden - b.estado_orden)
   .map(e => ({ value: e.estado_id, label: e.estado_nombre })));
 

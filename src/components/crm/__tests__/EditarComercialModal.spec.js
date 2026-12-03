@@ -128,4 +128,36 @@ describe('EditarComercialModal', () => {
     expect(toast.error).toHaveBeenCalledWith('Fuera de tu grupo');
     expect(w.emitted('update:open')).toBeUndefined();
   });
+
+  it('sin venta cerrada ni día no muestra el día de pago', () => {
+    const { w } = montar({ ...PROSP, prosp_area_id: 1, estado: { estado_es_ganado: 0 } });
+    expect(w.find('[data-testid="campo-dia-pago"]').exists()).toBe(false);
+  });
+
+  it('con la venta cerrada en Prenecesidad lo muestra vacío, con los días del 1 al 31', () => {
+    const { w } = montar({ ...PROSP, prosp_area_id: 1, estado: { estado_es_ganado: 1 } });
+    expect(w.get('label[for="editar-comercial-dia-pago"]').text()).toBe('Día de pago (cada mes)');
+    expect(sel(w, 'campo-dia-pago').element.value).toBe('');
+    expect(textos(w, 'campo-dia-pago')).toEqual(['Sin día', ...Array.from({ length: 31 }, (_, i) => String(i + 1))]);
+  });
+
+  it('en otra área con venta cerrada no lo muestra', () => {
+    const { w } = montar({ ...PROSP, prosp_area_id: 2, estado: { estado_es_ganado: 1 } });
+    expect(w.find('[data-testid="campo-dia-pago"]').exists()).toBe(false);
+  });
+
+  it('si el cliente ya tiene día, lo muestra y envía el cambio como número', async () => {
+    const { w, store } = montar({ ...PROSP, prosp_dia_pago: 15 });
+    expect(sel(w, 'campo-dia-pago').element.value).toBe('15');
+    await sel(w, 'campo-dia-pago').setValue('20');
+    await guardar(w);
+    expect(store.actualizar).toHaveBeenCalledWith(900, { prosp_dia_pago: 20 });
+  });
+
+  it('dejarlo sin día envía null', async () => {
+    const { w, store } = montar({ ...PROSP, prosp_dia_pago: 15 });
+    await sel(w, 'campo-dia-pago').setValue('');
+    await guardar(w);
+    expect(store.actualizar).toHaveBeenCalledWith(900, { prosp_dia_pago: null });
+  });
 });
