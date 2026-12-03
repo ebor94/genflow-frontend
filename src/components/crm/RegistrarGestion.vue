@@ -24,6 +24,7 @@ import { AREAS } from '@/utils/areasIds';
 import { tieneTipos } from '@/utils/catalogoProductos';
 import { lineasIniciales, porDefinir, errorVenta, itemsVenta, nuevaClave, diaVenta } from '@/utils/ventas';
 import { fmtCOP, fmtFecha, fmtFechaHora } from '@/utils/format';
+import { MOTIVOS_NO_COMPRA, MOTIVO_OTRO, ESTADO_DESCARTADO } from '@/utils/motivosNoCompra';
 
 import BaseModal from '@/components/ui/BaseModal.vue';
 import BaseSelect from '@/components/ui/BaseSelect.vue';
@@ -61,6 +62,7 @@ function formVacio() {
     gest_canal: props.homenajeSalaId != null ? 'visita_sala' : 'llamada',
     gest_resultado_id: '',
     gest_estado_nuevo_id: '',
+    gest_motivo_no_compra: '',
     gest_comentario: '',
     gest_duracion_seg: null,
     gest_prox_fecha: '',
@@ -219,6 +221,16 @@ const firma = ref(firmaVacia());
 // imagen vieja no puede quedar marcada como "registrada". El nombre se conserva.
 watch(pideFirma, (visible) => { if (!visible) firma.value.imagen = ''; });
 
+// ─── Motivo de no compra al descartar (spec 2026-12-03) ───
+// Solo en Prenecesidad y al pasar a Descartado. Con «Otro», el comentario es obligatorio.
+// El backend aplica las mismas reglas.
+const pideMotivo = computed(() =>
+  (esDePrenec.value || props.prospecto?.prosp_area_id === AREAS.PRENEC)
+  && estadosDelGrupo.value.find(e => e.estado_id === parseInt(form.value.gest_estado_nuevo_id))?.estado_codigo === ESTADO_DESCARTADO);
+const comentarioObligatorio = computed(() => pideMotivo.value && form.value.gest_motivo_no_compra === MOTIVO_OTRO);
+// Si cambia el estado, el motivo elegido no se arrastra.
+watch(() => form.value.gest_estado_nuevo_id, () => { form.value.gest_motivo_no_compra = ''; });
+
 const constancia = computed(() => ({
   asesor: capitalizar(auth.nombreCompleto),
   fecha: fmtFecha(new Date(), 'D [de] MMMM [de] YYYY')
@@ -293,6 +305,12 @@ async function submit() {
   if (requiereFecha.value && !form.value.gest_prox_fecha) {
     toast.warning('Este resultado requiere agendar próxima gestión'); return;
   }
+  if (pideMotivo.value) {
+    if (!form.value.gest_motivo_no_compra) { toast.warning('Escoge el motivo de no compra'); return; }
+    if (comentarioObligatorio.value && !String(form.value.gest_comentario || '').trim()) {
+      toast.warning('Escribe el motivo en el comentario'); return;
+    }
+  }
   // Validar máx 1 principal
   const principales = productosSel.value.filter(p => p.es_principal).length;
   if (principales > 1) {
@@ -318,6 +336,7 @@ async function submit() {
     gest_prox_hora:  form.value.gest_prox_hora || null
   };
   if (cierra.value) base.venta = { clave: claveVenta.value, items: itemsVenta(lineasVenta.value) };
+  if (pideMotivo.value) base.gest_motivo_no_compra = form.value.gest_motivo_no_compra;
   const gestion = {
     gest_prosp_id: prospId,
     gest_canal: form.value.gest_canal,
@@ -399,8 +418,17 @@ async function submit() {
       <BaseSelect v-model="form.gest_resultado_id" label="Resultado *" :options="opcResultados" required />
       <BaseSelect v-model="form.gest_estado_nuevo_id" label="Cambiar estado a..." :options="opcEstados"
                   @update:model-value="estadoAutomatico = null" />
+      <div v-if="pideMotivo">
+        <label class="sv-label" for="registrar-motivo">Motivo de no compra<span class="text-danger ml-0.5">*</span></label>
+        <select id="registrar-motivo" v-model="form.gest_motivo_no_compra" data-testid="campo-motivo" class="sv-input">
+          <option value="" disabled>Seleccione...</option>
+          <option v-for="m in MOTIVOS_NO_COMPRA" :key="m.codigo" :value="m.codigo">{{ m.nombre }}</option>
+        </select>
+      </div>
 
-      <BaseTextarea v-model="form.gest_comentario" label="Comentario / observaciones" rows="3" />
+      <BaseTextarea v-model="form.gest_comentario" label="Comentario / observaciones" rows="3"
+                    :required="comentarioObligatorio" />
+      <p v-if="comentarioObligatorio" data-testid="aviso-otro" class="text-xs text-warning -mt-2">Escribe el motivo en el comentario</p>
       <div v-if="pideFirma" data-testid="seccion-firma" class="space-y-2 border-t border-text3/10 pt-3">
         <div class="text-sm font-semibold text-text1">✍️ Firma del cliente</div>
         <p data-testid="texto-constancia" class="text-sm text-text2">
