@@ -81,6 +81,17 @@ describe('GestionesSalaModal', () => {
     expect(w.find('[data-testid="gestiones-mas"]').exists()).toBe(false);
   });
 
+  it('Cargar más no repite una gestión que ya está en la lista', async () => {
+    salasApi.gestiones
+      .mockResolvedValueOnce(PAGINA([G(3), G(2)], true))
+      .mockResolvedValueOnce(PAGINA([G(2), G(1)], false, 2));
+    const w = factory();
+    await flushPromises();
+    await w.find('[data-testid="gestiones-mas"]').trigger('click');
+    await flushPromises();
+    expect(ids(w)).toEqual([3, 2, 1]);
+  });
+
   it('sin gestiones lo dice', async () => {
     salasApi.gestiones.mockResolvedValue(PAGINA([]));
     const w = factory();
@@ -131,19 +142,22 @@ describe('GestionesSalaModal', () => {
     expect(ids(w)).toEqual([3, 2, 1]);
   });
 
-  it('una respuesta que llega después de cerrar no se pinta al volver a abrir', async () => {
+  it('una respuesta pedida antes de cerrar no se pinta al volver a abrir', async () => {
     const vieja = diferido();
     const nueva = diferido();
     salasApi.gestiones.mockReturnValueOnce(vieja.promise).mockReturnValueOnce(nueva.promise);
     const w = factory();
     await flushPromises();
     await w.setProps({ open: false });
-    vieja.resolve(PAGINA([G(1)]));
-    await flushPromises();
     await w.setProps({ open: true });
+    await flushPromises();
+    vieja.resolve(PAGINA([G(1)]));
     await flushPromises();
     expect(ids(w)).toEqual([]);
     expect(w.find('[data-testid="gestiones-cargando"]').exists()).toBe(true);
+    nueva.resolve(PAGINA([G(5)]));
+    await flushPromises();
+    expect(ids(w)).toEqual([5]);
   });
 
   it('al pasar a otra sala descarta la respuesta de la anterior', async () => {

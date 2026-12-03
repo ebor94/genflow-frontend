@@ -45,7 +45,10 @@ async function pedirSiguiente() {
   try {
     const datos = (await salasApi.gestiones(id, { page: n, limit: LIMITE })).data;
     if (actual !== pedido) return;
-    items.value = [...items.value, ...(datos.items || [])];
+    // Si se registró una gestión con la ventana abierta, la página siguiente empieza
+    // una fila más tarde y repite la última que ya se ve: esa se descarta.
+    const vistos = new Set(items.value.map((g) => g.gest_id));
+    items.value = [...items.value, ...(datos.items || []).filter((g) => !vistos.has(g.gest_id))];
     pagina.value = n;
     hayMas.value = !!datos.hasMore;
   } catch (e) {
