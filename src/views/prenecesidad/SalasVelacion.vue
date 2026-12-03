@@ -17,6 +17,7 @@ import EmptyState from '@/components/common/EmptyState.vue';
 import AtenderContratanteModal from '@/components/salas/AtenderContratanteModal.vue';
 import RegistrarGestion from '@/components/crm/RegistrarGestion.vue';
 import DatosServicio from '@/components/salas/DatosServicio.vue';
+import GestionesSalaModal from '@/components/salas/GestionesSalaModal.vue';
 
 const router = useRouter();
 const toast = useToastStore();
@@ -30,6 +31,7 @@ const homenajes = ref([]);
 const cargando = ref(false);
 const atendiendo = ref(null); // homenaje en la ventana de atención
 const visita = ref(null);     // { homenajeId, prospecto, resumen } para RegistrarGestion
+const viendoGestiones = ref(null); // homenaje cuyo historial del cliente se está viendo
 const servicios = ref({});          // datos del servicio por id de homenaje
 const cargandoServicios = ref(false);
 const avisoServicios = ref(null);
@@ -142,6 +144,12 @@ function onSalaCerrada() {
   cargar();
 }
 
+// La sala cambió (terminó o perdió el vínculo) mientras se veían sus gestiones.
+function onRecargarGestiones() {
+  viendoGestiones.value = null;
+  cargar();
+}
+
 onMounted(cargar);
 </script>
 
@@ -187,13 +195,17 @@ onMounted(cargar);
         <ul v-if="h.visitas.length" class="text-xs text-text3 space-y-0.5">
           <li v-for="(v, i) in h.visitas" :key="i">🏛️ {{ v.asesor_nombre }} · {{ cuando(v.fecha_hora) }}</li>
         </ul>
-        <div v-if="h.puede_atender" class="pt-1">
-          <BaseButton v-if="!h.cliente" :data-testid="`btn-atender-${h.id}`"
-                      variant="primary" size="sm" @click="atendiendo = h">Atender contratante</BaseButton>
-          <BaseButton v-else-if="h.cliente.es_mio" :data-testid="`btn-ficha-${h.id}`"
-                      variant="primary" size="sm" @click="irAFicha(h.cliente.prosp_id, h.id)">Abrir ficha</BaseButton>
-          <BaseButton v-else :data-testid="`btn-visita-${h.id}`"
-                      variant="secondary" size="sm" @click="registrarVisita(h)">Registrar visita</BaseButton>
+        <div v-if="h.puede_atender || h.cliente" class="pt-1 flex flex-wrap gap-2">
+          <template v-if="h.puede_atender">
+            <BaseButton v-if="!h.cliente" :data-testid="`btn-atender-${h.id}`"
+                        variant="primary" size="sm" @click="atendiendo = h">Atender contratante</BaseButton>
+            <BaseButton v-else-if="h.cliente.es_mio" :data-testid="`btn-ficha-${h.id}`"
+                        variant="primary" size="sm" @click="irAFicha(h.cliente.prosp_id, h.id)">Abrir ficha</BaseButton>
+            <BaseButton v-else :data-testid="`btn-visita-${h.id}`"
+                        variant="secondary" size="sm" @click="registrarVisita(h)">Registrar visita</BaseButton>
+          </template>
+          <BaseButton v-if="h.cliente" :data-testid="`btn-gestiones-${h.id}`"
+                      variant="secondary" size="sm" @click="viendoGestiones = h">Ver gestiones</BaseButton>
         </div>
       </article>
     </div>
@@ -209,5 +221,9 @@ onMounted(cargar);
                       @close="onVisitaCerrada"
                       @registrada="onVisitaRegistrada"
                       @sala-cerrada="onSalaCerrada" />
+    <GestionesSalaModal :open="!!viendoGestiones" :homenaje="viendoGestiones"
+                        :etiqueta="viendoGestiones ? etiqueta(viendoGestiones) : ''"
+                        @close="viendoGestiones = null"
+                        @recargar="onRecargarGestiones" />
   </div>
 </template>

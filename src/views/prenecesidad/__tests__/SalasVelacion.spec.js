@@ -10,6 +10,7 @@ import { salasApi } from '@/api/salasApi';
 import SalasVelacion from '@/views/prenecesidad/SalasVelacion.vue';
 import RegistrarGestion from '@/components/crm/RegistrarGestion.vue';
 import AtenderContratanteModal from '@/components/salas/AtenderContratanteModal.vue';
+import GestionesSalaModal from '@/components/salas/GestionesSalaModal.vue';
 import { useToastStore } from '@/stores/useToastStore';
 
 const H = (id, extra = {}) => ({
@@ -30,7 +31,7 @@ function factory() {
   return mount(SalasVelacion, {
     global: {
       plugins: [createTestingPinia({ createSpy: vi.fn })],
-      stubs: { teleport: true, RegistrarGestion: true, AtenderContratanteModal: true }
+      stubs: { teleport: true, RegistrarGestion: true, AtenderContratanteModal: true, GestionesSalaModal: true }
     }
   });
 }
@@ -63,11 +64,47 @@ describe('SalasVelacion', () => {
     expect(w.find('[data-testid="homenaje-57"]').text()).toContain('Carmen Contreras');
   });
 
-  it('sin puede_atender no muestra botones', async () => {
+  it('Ver gestiones aparece en las tarjetas con cliente y no en las Sin atender', async () => {
+    const w = factory();
+    await flushPromises();
+    expect(w.find('[data-testid="btn-gestiones-55"]').exists()).toBe(false);
+    expect(w.find('[data-testid="btn-gestiones-56"]').text()).toBe('Ver gestiones');
+    expect(w.find('[data-testid="btn-gestiones-57"]').text()).toBe('Ver gestiones');
+    expect(w.find('[data-testid="btn-ficha-56"]').exists()).toBe(true);
+    expect(w.find('[data-testid="btn-visita-57"]').exists()).toBe(true);
+  });
+
+  it('Ver gestiones abre la ventana con la sala y su etiqueta, y close la cierra sin recargar', async () => {
+    const w = factory();
+    await flushPromises();
+    const modal = w.findComponent(GestionesSalaModal);
+    expect(modal.props('open')).toBe(false);
+    await w.find('[data-testid="btn-gestiones-57"]').trigger('click');
+    expect(modal.props('open')).toBe(true);
+    expect(modal.props('homenaje').id).toBe(57);
+    expect(modal.props('etiqueta')).toBe('Cliente de Carmen Contreras · Contactado');
+    modal.vm.$emit('close');
+    await flushPromises();
+    expect(modal.props('open')).toBe(false);
+    expect(salasApi.listar).toHaveBeenCalledTimes(1);
+  });
+
+  it('cuando la ventana pide recargar, se cierra y recarga la lista', async () => {
+    const w = factory();
+    await flushPromises();
+    await w.find('[data-testid="btn-gestiones-57"]').trigger('click');
+    w.findComponent(GestionesSalaModal).vm.$emit('recargar');
+    await flushPromises();
+    expect(w.findComponent(GestionesSalaModal).props('open')).toBe(false);
+    expect(salasApi.listar).toHaveBeenCalledTimes(2);
+  });
+
+  it('sin puede_atender solo muestra Ver gestiones, y solo donde hay cliente', async () => {
     salasApi.listar.mockResolvedValue({ success: true, data: LISTA.map((h) => ({ ...h, puede_atender: false })) });
     const w = factory();
     await flushPromises();
-    expect(w.find('[data-testid^="btn-"]').exists()).toBe(false);
+    expect(w.findAll('[data-testid^="btn-"]').map((b) => b.attributes('data-testid')))
+      .toEqual(['btn-gestiones-56', 'btn-gestiones-57']);
   });
 
   it('estado vacío', async () => {
