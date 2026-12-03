@@ -36,11 +36,11 @@ Opciones. El código se guarda; el nombre es lo que se ve:
 
 - **Sin motivo no se guarda.**
   - GenFlow avisa "Escoge el motivo de no compra".
-  - El servidor responde 400 `VALIDATION_ERROR`: "Escoge el motivo de no compra. Si no ves ese campo, recarga GenFlow".
+  - El servidor responde 422 `VALIDATION_ERROR`: "Escoge el motivo de no compra. Si no ves ese campo, recarga GenFlow".
 - **Con `OTRO`, el comentario es obligatorio.** Con el comentario vacío o solo espacios:
   - El formulario muestra "Escribe el motivo en el comentario".
-  - El servidor responde 400: "Con «Otro», escribe el motivo en el comentario".
-- **Un motivo enviado sin descartar se rechaza.** Esto incluye otro estado, sin cambio de estado o un `DESCARTADO` de otra área. El servidor responde 400: "El motivo de no compra solo se registra al descartar un cliente de Prenecesidad". GenFlow no lo envía en esos casos.
+  - El servidor responde 422: "Con «Otro», escribe el motivo en el comentario".
+- **Un motivo enviado sin descartar se rechaza.** Esto incluye otro estado, sin cambio de estado o un `DESCARTADO` de otra área. El servidor responde 422: "El motivo de no compra solo se registra al descartar un cliente de Prenecesidad". GenFlow no lo envía en esos casos.
 - **Un código que no está en la lista** lo rechaza la validación Joi.
 
 ### Qué se guarda
@@ -75,7 +75,7 @@ En la sección "🧾 Productos vendidos" de "Registrar gestión" aparece **"Día
 - Llega puesto con `prosp_dia_pago` si el cliente ya tiene uno.
 - **Es obligatorio.**
   - GenFlow avisa "Escoge el día de pago".
-  - En el servidor, `venta.dia_pago` es un entero de 1 a 31 y es requerido. Si falta, responde 400: "Escoge el día de pago. Si no ves ese campo, recarga GenFlow".
+  - En el servidor, la validación Joi acepta `venta.dia_pago` como entero de 1 a 31, y `ventas.registrarAlCerrar` lo exige. Si falta, responde 422: "Escoge el día de pago. Si no ves ese campo, recarga GenFlow". La revisión va en el servicio porque GenFlow muestra el mensaje del servicio; ante un error de Joi solo mostraría "Datos inválidos".
 - `ventas.registrarAlCerrar` guarda el día en `sv_crm_prospectos.prosp_dia_pago`, en la misma transacción de la venta. Si el valor cambió, también cuando antes era vacío, lo anota en el historial de cambios (`registrarCambios`, entidad `prospecto`, campo `prosp_dia_pago`) a nombre de quien registra.
 
 ### Dónde se ve
@@ -113,7 +113,7 @@ Debe correr **antes** del deploy del backend. Los modelos leen las columnas en c
 - **Modelos:** `SvGestion` con `gest_motivo_no_compra`; `SvProspecto` con `prosp_motivo_no_compra` y `prosp_dia_pago`.
 - **Validaciones:**
   - `gestiones.create` y `salas.visita` aceptan `gest_motivo_no_compra`, que debe ser uno de los códigos o `null`.
-  - `ventas.venta` exige `dia_pago`.
+  - `ventas.venta` acepta `dia_pago` (1 a 31); `registrarAlCerrar` lo exige.
   - `prospectos.update` acepta `prosp_dia_pago`.
 - **`salas.service.registrarVisita`:** pasa `gest_motivo_no_compra` a `gestiones.crear`.
 - **`gestiones.service.crear`:**
