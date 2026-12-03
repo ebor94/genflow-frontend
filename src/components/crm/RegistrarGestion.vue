@@ -25,6 +25,7 @@ import { tieneTipos } from '@/utils/catalogoProductos';
 import { lineasIniciales, porDefinir, errorVenta, itemsVenta, nuevaClave, diaVenta } from '@/utils/ventas';
 import { fmtCOP, fmtFecha, fmtFechaHora } from '@/utils/format';
 import { MOTIVOS_NO_COMPRA, MOTIVO_OTRO, ESTADO_DESCARTADO } from '@/utils/motivosNoCompra';
+import { DIAS_DEL_MES } from '@/utils/diaPago';
 
 import BaseModal from '@/components/ui/BaseModal.vue';
 import BaseSelect from '@/components/ui/BaseSelect.vue';
@@ -138,6 +139,7 @@ const lineasVenta = ref([]);
 const desdeIntereses = new Set(); // prod_id que entraron a la venta desde los intereses
 const claveVenta = ref(nuevaClave()); // una por formulario: reintentar no registra otra venta
 const ventasPrevias = ref([]); // las activas, de la más reciente a la más antigua
+const diaPago = ref(''); // día del mes en que paga: obligatorio al cerrar (spec 2026-12-03)
 
 // "Contrato firmado" sin cambio de estado no contaba como contrato: el estado pasa solo.
 // Si el resultado cambia, se deshace; el que la persona elige a mano no se toca.
@@ -253,6 +255,7 @@ function inicializar() {
   desdeIntereses.clear();
   claveVenta.value = nuevaClave();
   ventasPrevias.value = [];
+  diaPago.value = props.prospecto?.prosp_dia_pago ? String(props.prospecto.prosp_dia_pago) : '';
 }
 
 // Si cambia el cliente con la ventana abierta, empieza de cero: lo escrito era del anterior.
@@ -319,6 +322,7 @@ async function submit() {
   if (cierra.value) {
     const falta = errorVenta(lineasVenta.value);
     if (falta) { toast.warning(falta); return; }
+    if (!diaPago.value) { toast.warning('Escoge el día de pago'); return; }
   }
   if (pideFirma.value) {
     if (!firma.value.imagen) { toast.warning('Falta la firma del cliente'); return; }
@@ -335,7 +339,7 @@ async function submit() {
     gest_prox_fecha: form.value.gest_prox_fecha || null,
     gest_prox_hora:  form.value.gest_prox_hora || null
   };
-  if (cierra.value) base.venta = { clave: claveVenta.value, items: itemsVenta(lineasVenta.value) };
+  if (cierra.value) base.venta = { clave: claveVenta.value, items: itemsVenta(lineasVenta.value), dia_pago: Number(diaPago.value) };
   if (pideMotivo.value) base.gest_motivo_no_compra = form.value.gest_motivo_no_compra;
   const gestion = {
     gest_prosp_id: prospId,
@@ -456,6 +460,13 @@ async function submit() {
         <p v-if="avisoVentasPrevias" data-testid="venta-previa" class="text-xs text-warning">{{ avisoVentasPrevias }}</p>
         <ProductosVendidos v-model="lineasVenta" :productos="productosDisponibles"
                            :por-definir="porDefinir(productosSel, productosDisponibles)" />
+        <div>
+          <label class="sv-label" for="registrar-dia-pago">Día de pago de cada mes<span class="text-danger ml-0.5">*</span></label>
+          <select id="registrar-dia-pago" v-model="diaPago" data-testid="campo-dia-pago" class="sv-input">
+            <option value="" disabled>Seleccione...</option>
+            <option v-for="d in DIAS_DEL_MES" :key="d" :value="String(d)">{{ d }}</option>
+          </select>
+        </div>
         <p v-if="productosCambiaron" data-testid="intereses-sin-guardar" class="text-xs text-text3">También se guardarán los cambios en los productos de interés.</p>
       </div>
 

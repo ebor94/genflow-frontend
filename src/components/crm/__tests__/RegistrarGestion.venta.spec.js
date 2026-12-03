@@ -61,6 +61,9 @@ const estado = (w) => selects(w).at(-1);
 async function cerrarContrato(w) {
   await resultado(w).setValue('3');
   await estado(w).setValue('15');
+  // El día de pago es obligatorio al cerrar; en un área sin venta el campo no existe.
+  const dia = w.find('[data-testid="campo-dia-pago"]');
+  if (dia.exists()) await dia.setValue('15');
   await flushPromises();
 }
 async function registrar(w) {
@@ -100,7 +103,7 @@ describe('RegistrarGestion: cerrar el contrato', () => {
     await w.get('[data-testid="cantidad-2"]').setValue('2');
     await registrar(w);
     expect(gestiones.registrar.mock.calls[0][0]).toEqual(expect.objectContaining({
-      gest_prosp_id: 900, gest_estado_nuevo_id: 15, venta: { clave: expect.any(String), items: [{ prod_id: 2, cantidad: 2, precio_unitario: 8000000 }] }
+      gest_prosp_id: 900, gest_estado_nuevo_id: 15, venta: { clave: expect.any(String), items: [{ prod_id: 2, cantidad: 2, precio_unitario: 8000000 }], dia_pago: 15 }
     }));
   });
 
@@ -180,7 +183,7 @@ describe('RegistrarGestion: cerrar el contrato', () => {
     const { w } = await abrir({ homenajeSalaId: 55 });
     await cerrarContrato(w);
     await registrar(w);
-    expect(salasApi.registrarVisita.mock.calls[0][1].venta).toEqual({ clave: expect.any(String), items: [{ prod_id: 2, cantidad: 1, precio_unitario: 8000000 }] });
+    expect(salasApi.registrarVisita.mock.calls[0][1].venta).toEqual({ clave: expect.any(String), items: [{ prod_id: 2, cantidad: 1, precio_unitario: 8000000 }], dia_pago: 15 });
   });
 
   it('en sala, quien visita al cliente de otro no ve "Contrato cerrado"', async () => {
@@ -200,6 +203,35 @@ describe('RegistrarGestion: cerrar el contrato', () => {
     expect(w.find('[data-testid="venta"]').exists()).toBe(false);
     await registrar(w);
     expect(gestiones.registrar.mock.calls[0][0]).not.toHaveProperty('venta');
+  });
+
+  it('pide el día de pago de cada mes, del 1 al 31', async () => {
+    const { w } = await abrir();
+    await resultado(w).setValue('3');
+    await estado(w).setValue('15');
+    const dia = w.get('[data-testid="campo-dia-pago"]');
+    expect(w.get('label[for="registrar-dia-pago"]').text()).toContain('Día de pago de cada mes');
+    expect(dia.findAll('option').map((o) => o.text())).toEqual(['Seleccione...', ...Array.from({ length: 31 }, (_, i) => String(i + 1))]);
+    expect(dia.element.value).toBe('');
+  });
+
+  it('sin día avisa y no envía', async () => {
+    const { w, gestiones, toast } = await abrir();
+    await resultado(w).setValue('3');
+    await estado(w).setValue('15');
+    await registrar(w);
+    expect(toast.warning).toHaveBeenCalledWith('Escoge el día de pago');
+    expect(gestiones.registrar).not.toHaveBeenCalled();
+  });
+
+  it('trae el día que el cliente ya tiene', async () => {
+    const { w, gestiones } = await abrir({ prospecto: { ...PROSPECTO, prosp_dia_pago: 20 } });
+    gestiones.registrar.mockResolvedValue({ gest_id: 1 });
+    await resultado(w).setValue('3');
+    await estado(w).setValue('15');
+    expect(w.get('[data-testid="campo-dia-pago"]').element.value).toBe('20');
+    await registrar(w);
+    expect(gestiones.registrar.mock.calls[0][0].venta.dia_pago).toBe(20);
   });
 });
 
@@ -398,7 +430,7 @@ describe('RegistrarGestion: lo que se envía se decide antes de empezar a guarda
     expect(prospectosApi.actualizarProductos).toHaveBeenCalledWith(900, [{ prod_id: 2, es_principal: true, nota: null }]);
     return { w, gestiones };
   }
-  const venta = { clave: expect.any(String), items: [{ prod_id: 2, cantidad: 1, precio_unitario: 8000000 }] };
+  const venta = { clave: expect.any(String), items: [{ prod_id: 2, cantidad: 1, precio_unitario: 8000000 }], dia_pago: 15 };
 
   it('cambiar el formulario mientras se guardan los intereses no cambia lo que se envía', async () => {
     const { w, gestiones } = await empezarAGuardar();
