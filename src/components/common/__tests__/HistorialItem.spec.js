@@ -57,4 +57,17 @@ describe('HistorialItem', () => {
     const w = mount(HistorialItem, { props: { gestion: { ...base, gest_canal: 'llamada' } } });
     expect(w.find('[data-testid="motivo-no-compra"]').exists()).toBe(false);
   });
+
+  it('con con-ver-firma en false dice quién firmó pero no ofrece Ver firma', () => {
+    const w = mount(HistorialItem, {
+      props: {
+        gestion: { ...base, gest_id: 77, gest_canal: 'presencial', firma: { gf_nombre: 'Marta Gómez', gf_created_at: '2026-11-30T10:15:00' } },
+        conVerFirma: false
+      },
+      global: { stubs: { VerFirmaModal: true } }
+    });
+    expect(w.find('[data-testid="firmada-por"]').text()).toBe('✍️ Firmada por Marta Gómez');
+    expect(w.find('[data-testid="ver-firma"]').exists()).toBe(false);
+    expect(w.findComponent({ name: 'VerFirmaModal' }).exists()).toBe(false);
+  });
 });

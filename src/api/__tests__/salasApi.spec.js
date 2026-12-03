@@ -33,4 +33,10 @@ describe('salasApi', () => {
     await salasApi.registrarVisita(57, { gest_resultado_id: 3 });
     expect(api.post).toHaveBeenCalledWith('/salas/homenajes/57/visitas', { gest_resultado_id: 3 });
   });
+
+  it('gestiones pide la página del historial del cliente de la sala', async () => {
+    api.get.mockResolvedValue({ data: { success: true, data: { items: [], hasMore: false } } });
+    expect(await salasApi.gestiones(57, { page: 2, limit: 20 })).toEqual({ success: true, data: { items: [], hasMore: false } });
+    expect(api.get).toHaveBeenCalledWith('/salas/homenajes/57/gestiones', { params: { page: 2, limit: 20 } });
+  });
 });

@@ -8,7 +8,12 @@ import { iconoCanal } from '@/utils/canales';
 import { nombreMotivoNoCompra } from '@/utils/motivosNoCompra';
 import VerFirmaModal from '@/components/common/VerFirmaModal.vue';
 
-const props = defineProps({ gestion: { type: Object, required: true } });
+const props = defineProps({
+  gestion: { type: Object, required: true },
+  // Desde Salas se apaga: quien ve la sala no siempre tiene al cliente en su alcance,
+  // y la imagen de la firma solo sale para quien lo tiene (spec 2026-12-03).
+  conVerFirma: { type: Boolean, default: true }
+});
 
 const color = computed(() => {
   const r = props.gestion.resultado;
@@ -48,9 +53,9 @@ const verFirma = ref(false);
     </div>
     <div v-if="gestion.firma" class="text-xs text-text3 mt-1 flex flex-wrap items-center gap-2">
       <span data-testid="firmada-por">✍️ Firmada por {{ gestion.firma.gf_nombre }}</span>
-      <button type="button" data-testid="ver-firma" class="text-sage font-semibold hover:underline"
+      <button v-if="conVerFirma" type="button" data-testid="ver-firma" class="text-sage font-semibold hover:underline"
               @click="verFirma = true">Ver firma</button>
     </div>
-    <VerFirmaModal v-if="gestion.firma" :open="verFirma" :gest-id="gestion.gest_id" @close="verFirma = false" />
+    <VerFirmaModal v-if="gestion.firma && conVerFirma" :open="verFirma" :gest-id="gestion.gest_id" @close="verFirma = false" />
   </div>
 </template>
