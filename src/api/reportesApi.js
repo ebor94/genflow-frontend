@@ -14,5 +14,9 @@ export const reportesApi = {
     else params = { ...params, ...opts };
     return api.get('/reportes/equipo', { params }).then(r => r.data);
   },
-  asesor:    (id, params = {}) => api.get(`/reportes/asesor/${id}`, { params }).then(r => r.data)
+  asesor:    (id, params = {}) => api.get(`/reportes/asesor/${id}`, { params }).then(r => r.data),
+  /** Reportes de Prenecesidad (spec 2026-12-09): { desde, hasta, origen, asesor_id, page, limit }. */
+  prenecNuevos:      (params = {}) => api.get('/reportes/prenec/nuevos', { params }).then(r => r.data),
+  /** { desde, hasta, motivo (código o 'SIN_MOTIVO'), asesor_id, page, limit }. */
+  prenecDescartados: (params = {}) => api.get('/reportes/prenec/descartados', { params }).then(r => r.data)
 };
