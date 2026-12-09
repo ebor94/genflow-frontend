@@ -4,6 +4,8 @@
  */
 export const ESTADO_DESCARTADO = 'DESCARTADO';
 export const MOTIVO_OTRO = 'OTRO';
+/** Filtro del reporte de descartados (spec 2026-12-09): los que no tienen motivo. */
+export const SIN_MOTIVO = 'SIN_MOTIVO';
 
 export const MOTIVOS_NO_COMPRA = [
   { codigo: 'SITUACION_ECONOMICA', nombre: 'Situación económica' },
