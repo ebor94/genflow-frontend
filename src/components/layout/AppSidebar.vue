@@ -77,7 +77,10 @@ function itemsDeArea(codigo) {
       { to: { name: 'prenec-agenda' },   label: 'Agenda área',      icon: '📅' },
       { to: { name: 'prenec-metricas' }, label: 'Mis métricas',     icon: '📊' },
       { to: { name: 'prenec-presupuesto' }, label: 'Presupuesto',   icon: '🎯' },
-      ...(sup ? [{ to: { name: 'prenec-supervisor' }, label: 'Panel supervisor', icon: '👁️' }] : []),
+      ...(sup ? [
+        { to: { name: 'prenec-supervisor' }, label: 'Panel supervisor', icon: '👁️' },
+        { to: { name: 'prenec-reportes' },   label: 'Reportes',         icon: '📋' }
+      ] : []),
       ...reasignarItem,
       ...trackingItems
     ];

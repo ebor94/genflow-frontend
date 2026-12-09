@@ -1,0 +1,61 @@
+import { mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+vi.mock('@/components/reportes/ReporteNuevos.vue', () => ({
+  default: { name: 'ReporteNuevos', props: ['desde', 'hasta'], template: '<div data-testid="rep-nuevos">{{ desde }}|{{ hasta }}</div>' }
+}));
+vi.mock('@/components/reportes/ReporteDescartados.vue', () => ({
+  default: { name: 'ReporteDescartados', props: ['desde', 'hasta'], template: '<div data-testid="rep-descartados">{{ desde }}|{{ hasta }}</div>' }
+}));
+
+import ReportesPrenec from '@/views/prenecesidad/ReportesPrenec.vue';
+
+const hay = (w, id) => w.find(`[data-testid="${id}"]`).exists();
+
+describe('ReportesPrenec', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 9, 15, 0, 0)); // 9 de diciembre de 2026, hora local
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('arranca en hoy con la pestaña de clientes nuevos', () => {
+    const w = mount(ReportesPrenec);
+    expect(w.find('h1').text()).toBe('Reportes de Prenecesidad');
+    expect(w.find('[data-testid="rep-nuevos"]').text()).toBe('2026-12-09|2026-12-09');
+    expect(hay(w, 'rep-descartados')).toBe(false);
+    expect(w.find('[data-testid="tab-nuevos"]').attributes('aria-selected')).toBe('true');
+  });
+
+  it('la pestaña Descartados monta solo los descartados, con el mismo rango', async () => {
+    const w = mount(ReportesPrenec);
+    await w.find('[data-testid="tab-descartados"]').trigger('click');
+    expect(hay(w, 'rep-nuevos')).toBe(false);
+    expect(w.find('[data-testid="rep-descartados"]').text()).toBe('2026-12-09|2026-12-09');
+  });
+
+  it.each([['preset-7', '2026-12-03'], ['preset-30', '2026-11-10'], ['preset-hoy', '2026-12-09']])('%s pone Desde en %s y Hasta en hoy', async (preset, desde) => {
+    const w = mount(ReportesPrenec);
+    await w.find(`[data-testid="${preset}"]`).trigger('click');
+    expect(w.find('[data-testid="rep-nuevos"]').text()).toBe(`${desde}|2026-12-09`);
+  });
+
+  it('con Desde mayor que Hasta avisa y no monta ningún reporte', async () => {
+    const w = mount(ReportesPrenec);
+    await w.find('[data-testid="rango-desde"] input').setValue('2026-12-10');
+    expect(w.find('[data-testid="rango-aviso"]').text()).toBe('La fecha Desde no puede ser mayor que Hasta');
+    expect(hay(w, 'rep-nuevos')).toBe(false);
+    await w.find('[data-testid="rango-hasta"] input').setValue('2026-12-11');
+    await nextTick();
+    expect(hay(w, 'rango-aviso')).toBe(false);
+    expect(w.find('[data-testid="rep-nuevos"]').text()).toBe('2026-12-10|2026-12-11');
+  });
+
+  it('con una fecha vacía pide escoger las dos y no monta ningún reporte', async () => {
+    const w = mount(ReportesPrenec);
+    await w.find('[data-testid="rango-hasta"] input').setValue('');
+    expect(w.find('[data-testid="rango-aviso"]').text()).toBe('Escoge las fechas Desde y Hasta');
+    expect(hay(w, 'rep-nuevos')).toBe(false);
+  });
+});

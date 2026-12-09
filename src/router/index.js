@@ -79,6 +79,8 @@ const routes = [
     meta: { requiereAuth: true, areaCodigo: 'PRENEC' } },
   { path: '/prenec/supervisor',  name: 'prenec-supervisor',component: () => import('@/views/prenecesidad/PanelSupervisor.vue'),
     meta: { requiereAuth: true, areaCodigo: 'PRENEC', nivelMaximo: 3 } },
+  { path: '/prenec/reportes',    name: 'prenec-reportes',  component: () => import('@/views/prenecesidad/ReportesPrenec.vue'),
+    meta: { requiereAuth: true, areaCodigo: 'PRENEC', nivelMaximo: 3 } },
   { path: '/prenec/llamada/:id', name: 'prenec-llamada',   component: () => import('@/views/prenecesidad/EnLlamada.vue'),
     meta: { requiereAuth: true, areaCodigo: 'PRENEC' } },
   { path: '/prenec/salas',       name: 'prenec-salas',     component: () => import('@/views/prenecesidad/SalasVelacion.vue'),

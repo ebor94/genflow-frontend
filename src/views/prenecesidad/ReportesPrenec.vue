@@ -1,0 +1,75 @@
+<script setup>
+/**
+ * ReportesPrenec.vue — reportes de Prenecesidad para jefes y supervisores (spec 2026-12-09):
+ * clientes nuevos y descartados de un rango. Solo está montada la pestaña abierta; al cambiar
+ * de pestaña, sus filtros vuelven a empezar y el rango se mantiene.
+ */
+import { ref, computed } from 'vue';
+import { diaLocal } from '@/utils/format';
+
+import BaseInput from '@/components/ui/BaseInput.vue';
+import ReporteNuevos from '@/components/reportes/ReporteNuevos.vue';
+import ReporteDescartados from '@/components/reportes/ReporteDescartados.vue';
+
+// Mismos atajos que el Panel supervisor, sin el trimestre.
+const PRESETS = [
+  { label: 'Hoy',     dias: 0,  testid: 'preset-hoy' },
+  { label: '7 días',  dias: 6,  testid: 'preset-7' },
+  { label: '30 días', dias: 29, testid: 'preset-30' }
+];
+const PESTANAS = [
+  { id: 'nuevos',      label: 'Clientes nuevos' },
+  { id: 'descartados', label: 'Descartados' }
+];
+
+const hoy = diaLocal();
+const desde = ref(hoy);
+const hasta = ref(hoy);
+const tab = ref('nuevos');
+
+function aplicarPreset(dias) {
+  const fin = new Date();
+  desde.value = diaLocal(new Date(fin.getTime() - dias * 86400000));
+  hasta.value = diaLocal(fin);
+}
+
+// Sin las dos fechas, o con el rango al revés, no se consulta.
+const aviso = computed(() => {
+  if (!desde.value || !hasta.value) return 'Escoge las fechas Desde y Hasta';
+  if (desde.value > hasta.value) return 'La fecha Desde no puede ser mayor que Hasta';
+  return '';
+});
+</script>
+
+<template>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-24">
+    <header class="mb-5">
+      <h1 class="font-serif text-3xl text-brown-deep mb-3">Reportes de Prenecesidad</h1>
+      <div class="flex gap-2 items-end flex-wrap mb-3">
+        <BaseInput v-model="desde" type="date" label="Desde" data-testid="rango-desde" />
+        <BaseInput v-model="hasta" type="date" label="Hasta" data-testid="rango-hasta" />
+      </div>
+      <div class="flex items-center gap-2 flex-wrap text-xs">
+        <span class="text-text3">Rango rápido:</span>
+        <button v-for="p in PRESETS" :key="p.label" type="button" :data-testid="p.testid"
+                class="px-3 py-1 rounded-full border border-text3/20 hover:border-gold hover:text-gold transition-colors text-text2 font-semibold"
+                @click="aplicarPreset(p.dias)">{{ p.label }}</button>
+      </div>
+      <p v-if="aviso" data-testid="rango-aviso" role="alert"
+         class="mt-3 rounded-sv border border-warning bg-warning/10 px-3 py-2 text-sm text-text1">{{ aviso }}</p>
+    </header>
+
+    <div class="border-b border-text3/15 flex gap-1 mb-5 overflow-x-auto" role="tablist">
+      <button v-for="p in PESTANAS" :key="p.id" type="button" role="tab"
+              :data-testid="`tab-${p.id}`" :aria-selected="tab === p.id ? 'true' : 'false'"
+              class="px-4 py-2 text-sm font-semibold border-b-2 -mb-px transition-colors whitespace-nowrap"
+              :class="tab === p.id ? 'border-gold text-gold' : 'border-transparent text-text3 hover:text-text2'"
+              @click="tab = p.id">{{ p.label }}</button>
+    </div>
+
+    <template v-if="!aviso">
+      <ReporteNuevos v-if="tab === 'nuevos'" :desde="desde" :hasta="hasta" />
+      <ReporteDescartados v-else :desde="desde" :hasta="hasta" />
+    </template>
+  </div>
+</template>
