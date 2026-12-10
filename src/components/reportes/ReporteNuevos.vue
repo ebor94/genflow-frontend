@@ -63,24 +63,27 @@ const totalTexto = (n) => `${fmtNumero(n)} ${n === 1 ? 'cliente nuevo' : 'client
     </p>
 
     <ul v-if="items.length" data-testid="nuevos-lista" class="divide-y divide-text3/10 rounded-sv border border-text3/15 bg-white">
-      <li class="hidden px-3 py-2 text-xs font-semibold uppercase tracking-wide text-text3" :class="COLUMNAS">
+      <li aria-hidden="true" class="hidden px-3 py-2 text-xs font-semibold uppercase tracking-wide text-text3" :class="COLUMNAS">
         <span>Creado</span><span>Cliente</span><span>Asesor</span><span>Estado</span>
         <span>Origen</span><span>Gestiones</span><span>Última gestión</span><span></span>
       </li>
       <li v-for="f in items" :key="f.prosp_id" :data-testid="`fila-nuevo-${f.prosp_id}`"
           class="grid gap-1 px-3 py-3 text-sm" :class="COLUMNAS">
-        <div class="text-text3">{{ fmtFechaHora(f.creado_en) }}</div>
+        <div class="text-text3"><span class="md:hidden text-text3">Creado: </span><span>{{ fmtFechaHora(f.creado_en) }}</span></div>
         <div>
           <div class="font-semibold text-text1">{{ f.cliente?.nombre || 'Sin nombre' }}</div>
           <div class="text-xs text-text3">{{ f.cliente?.telefono || '—' }}</div>
         </div>
-        <div data-testid="asesor">{{ f.asesor?.nombre || 'Sin asignar' }}</div>
+        <div><span class="md:hidden text-text3">Asesor: </span><span data-testid="asesor">{{ f.asesor?.nombre || 'Sin asignar' }}</span></div>
         <div><StatusPill v-if="f.estado?.nombre" :label="f.estado.nombre" :color-hex="f.estado.color || undefined" /></div>
-        <div data-testid="origen" class="text-text2">{{ origenDe(f) }}</div>
+        <div class="text-text2"><span class="md:hidden text-text3">Origen: </span><span data-testid="origen">{{ origenDe(f) }}</span></div>
         <div><span class="md:hidden text-text3">Gestiones: </span><span data-testid="gestiones-total">{{ f.gestiones_total }}</span></div>
-        <div data-testid="ultima-gestion" class="text-text2">
-          <template v-if="f.ultima_gestion">{{ ultimaDe(f.ultima_gestion) }}</template>
-          <template v-else>Sin gestiones</template>
+        <div class="text-text2">
+          <span class="md:hidden text-text3">Última gestión: </span>
+          <span data-testid="ultima-gestion">
+            <template v-if="f.ultima_gestion">{{ ultimaDe(f.ultima_gestion) }}</template>
+            <template v-else>Sin gestiones</template>
+          </span>
         </div>
         <div>
           <BaseButton variant="secondary" size="sm" :data-testid="`btn-gestiones-${f.prosp_id}`" @click="viendo = f">

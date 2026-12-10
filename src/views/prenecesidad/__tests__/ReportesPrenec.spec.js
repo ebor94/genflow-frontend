@@ -52,6 +52,20 @@ describe('ReportesPrenec', () => {
     expect(w.find('[data-testid="rep-nuevos"]').text()).toBe('2026-12-10|2026-12-11');
   });
 
+  it('con un rango de 367 días avisa del límite y no monta ningún reporte', async () => {
+    const w = mount(ReportesPrenec);
+    await w.find('[data-testid="rango-desde"] input').setValue('2025-12-08');
+    expect(w.find('[data-testid="rango-aviso"]').text()).toBe('El rango no puede pasar de 366 días');
+    expect(hay(w, 'rep-nuevos')).toBe(false);
+  });
+
+  it('con un rango de exactamente 366 días no avisa y monta el reporte', async () => {
+    const w = mount(ReportesPrenec);
+    await w.find('[data-testid="rango-desde"] input').setValue('2025-12-09');
+    expect(hay(w, 'rango-aviso')).toBe(false);
+    expect(w.find('[data-testid="rep-nuevos"]').text()).toBe('2025-12-09|2026-12-09');
+  });
+
   it('con una fecha vacía pide escoger las dos y no monta ningún reporte', async () => {
     const w = mount(ReportesPrenec);
     await w.find('[data-testid="rango-hasta"] input').setValue('');

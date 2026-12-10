@@ -76,6 +76,16 @@ describe('ReporteNuevos', () => {
     expect(w.find('[data-testid="nuevos-total"]').text()).toBe('1 cliente nuevo');
   });
 
+  it('cada valor lleva su etiqueta para las tarjetas angostas, fuera del valor, y el encabezado no se lee', async () => {
+    reportesApi.prenecNuevos.mockResolvedValue(RESP([FILA(12, { origen: { tipo: 'asesor' } })], { total: 1 }));
+    const w = factory();
+    await flushPromises();
+    const fila = w.find('[data-testid="fila-nuevo-12"]');
+    ['Creado:', 'Asesor:', 'Origen:', 'Última gestión:'].forEach((t) => expect(fila.text()).toContain(t));
+    expect(fila.find('[data-testid="origen"]').text()).toBe('Asesor');
+    expect(w.find('[data-testid="nuevos-lista"] li').attributes('aria-hidden')).toBe('true');
+  });
+
   it('el filtro de origen vuelve a pedir desde la página 1', async () => {
     reportesApi.prenecNuevos.mockResolvedValue(RESP([FILA(12)]));
     const w = factory();

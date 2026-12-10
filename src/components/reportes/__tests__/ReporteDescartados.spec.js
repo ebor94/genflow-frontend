@@ -131,6 +131,17 @@ describe('ReporteDescartados', () => {
     expect(sinMotivo.find('[data-testid="observacion-20"]').text()).toBe('—');
   });
 
+  it('cada valor lleva su etiqueta para las tarjetas angostas, fuera del valor, y el encabezado no se lee', async () => {
+    reportesApi.prenecDescartados.mockResolvedValue(RESP([FILA(21)]));
+    const w = factory();
+    await flushPromises();
+    const fila = w.find('[data-testid="fila-descartado-21"]');
+    ['Descartado:', 'Asesor:', 'Motivo:', 'Observación:'].forEach((t) => expect(fila.text()).toContain(t));
+    expect(fila.find('[data-testid="motivo"]').text()).toBe('Situación económica');
+    expect(fila.find('[data-testid="observacion-21"]').text()).toBe('No le alcanza este mes');
+    expect(w.find('[data-testid="descartados-lista"] li').attributes('aria-hidden')).toBe('true');
+  });
+
   it('una observación de más de 160 caracteres se corta con "ver más"', async () => {
     reportesApi.prenecDescartados.mockResolvedValue(RESP([FILA(21, { observacion: LARGA })]));
     const w = factory();

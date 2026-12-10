@@ -100,19 +100,20 @@ const totalTexto = (n) => `${fmtNumero(n)} ${n === 1 ? 'descartado' : 'descartad
     </p>
 
     <ul v-if="items.length" data-testid="descartados-lista" class="divide-y divide-text3/10 rounded-sv border border-text3/15 bg-white">
-      <li class="hidden px-3 py-2 text-xs font-semibold uppercase tracking-wide text-text3" :class="COLUMNAS">
+      <li aria-hidden="true" class="hidden px-3 py-2 text-xs font-semibold uppercase tracking-wide text-text3" :class="COLUMNAS">
         <span>Descartado</span><span>Cliente</span><span>Asesor</span><span>Motivo</span><span>Observación</span><span></span>
       </li>
       <li v-for="f in items" :key="f.prosp_id" :data-testid="`fila-descartado-${f.prosp_id}`"
           class="grid gap-1 px-3 py-3 text-sm" :class="COLUMNAS">
-        <div class="text-text3">{{ fmtFechaHora(f.descartado_en) }}</div>
+        <div class="text-text3"><span class="md:hidden text-text3">Descartado: </span><span>{{ fmtFechaHora(f.descartado_en) }}</span></div>
         <div>
           <div class="font-semibold text-text1">{{ f.cliente?.nombre || 'Sin nombre' }}</div>
           <div class="text-xs text-text3">{{ f.cliente?.telefono || '—' }}</div>
         </div>
-        <div data-testid="asesor">{{ f.asesor?.nombre || 'Sin asignar' }}</div>
-        <div data-testid="motivo" class="font-semibold text-text2">{{ f.motivo ? nombreMotivoNoCompra(f.motivo) : 'Sin motivo' }}</div>
+        <div><span class="md:hidden text-text3">Asesor: </span><span data-testid="asesor">{{ f.asesor?.nombre || 'Sin asignar' }}</span></div>
+        <div class="font-semibold text-text2"><span class="md:hidden text-text3">Motivo: </span><span data-testid="motivo">{{ f.motivo ? nombreMotivoNoCompra(f.motivo) : 'Sin motivo' }}</span></div>
         <div class="text-text2 whitespace-pre-line break-words">
+          <span class="md:hidden text-text3">Observación: </span>
           <span :data-testid="`observacion-${f.prosp_id}`">{{ observacionDe(f) }}</span>
           <button v-if="(f.observacion || '').length > CORTE_OBSERVACION" type="button"
                   :data-testid="`ver-mas-${f.prosp_id}`" class="ml-1 text-xs font-semibold text-gold"

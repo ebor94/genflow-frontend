@@ -22,6 +22,9 @@ const PESTANAS = [
   { id: 'descartados', label: 'Descartados' }
 ];
 
+// Mismo límite que el backend: 366 días contando los dos extremos.
+const MAX_DIAS = 366;
+
 const hoy = diaLocal();
 const desde = ref(hoy);
 const hasta = ref(hoy);
@@ -33,10 +36,12 @@ function aplicarPreset(dias) {
   hasta.value = diaLocal(fin);
 }
 
-// Sin las dos fechas, o con el rango al revés, no se consulta.
+// Sin las dos fechas, con el rango al revés o pasado del límite, no se consulta.
 const aviso = computed(() => {
   if (!desde.value || !hasta.value) return 'Escoge las fechas Desde y Hasta';
   if (desde.value > hasta.value) return 'La fecha Desde no puede ser mayor que Hasta';
+  const dias = Math.round((Date.parse(hasta.value) - Date.parse(desde.value)) / 86400000) + 1;
+  if (dias > MAX_DIAS) return `El rango no puede pasar de ${MAX_DIAS} días`;
   return '';
 });
 </script>
