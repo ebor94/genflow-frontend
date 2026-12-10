@@ -15,6 +15,8 @@ export const reportesApi = {
     return api.get('/reportes/equipo', { params }).then(r => r.data);
   },
   asesor:    (id, params = {}) => api.get(`/reportes/asesor/${id}`, { params }).then(r => r.data),
+  /** Gestiones de un asesor en un rango (spec 2026-12-10): { asesor_id, desde, hasta, page, limit }. */
+  equipoGestiones: (params = {}) => api.get('/reportes/equipo/gestiones', { params }).then(r => r.data),
   /** Reportes de Prenecesidad (spec 2026-12-09): { desde, hasta, origen, asesor_id, page, limit }. */
   prenecNuevos:      (params = {}) => api.get('/reportes/prenec/nuevos', { params }).then(r => r.data),
   /** { desde, hasta, motivo (código o 'SIN_MOTIVO'), asesor_id, page, limit }. */

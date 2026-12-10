@@ -12,7 +12,9 @@ const props = defineProps({
   gestion: { type: Object, required: true },
   // Desde Salas se apaga: quien ve la sala no siempre tiene al cliente en su alcance,
   // y la imagen de la firma solo sale para quien lo tiene (spec 2026-12-03).
-  conVerFirma: { type: Boolean, default: true }
+  conVerFirma: { type: Boolean, default: true },
+  // En la ventana del supervisor la fecha exacta importa más que "hace 3 días" (spec 2026-12-10).
+  fechaCompleta: { type: Boolean, default: false }
 });
 
 const color = computed(() => {
@@ -39,8 +41,8 @@ const verFirma = ref(false);
             :style="`background:${gestion.estadoNuevo.estado_color_hex}1f; color:${gestion.estadoNuevo.estado_color_hex}`">
         → {{ gestion.estadoNuevo.estado_nombre }}
       </span>
-      <span class="text-xs text-text3 ml-auto" :title="fmtFechaHora(gestion.gest_fecha_hora)">
-        {{ fmtRelativo(gestion.gest_fecha_hora) }}
+      <span class="text-xs text-text3 ml-auto" data-testid="fecha-gestion" :title="fmtFechaHora(gestion.gest_fecha_hora)">
+        {{ fechaCompleta ? fmtFechaHora(gestion.gest_fecha_hora) : fmtRelativo(gestion.gest_fecha_hora) }}
       </span>
     </div>
     <p v-if="gestion.gest_comentario" class="text-sm text-text2 mt-1 whitespace-pre-line">{{ gestion.gest_comentario }}</p>
