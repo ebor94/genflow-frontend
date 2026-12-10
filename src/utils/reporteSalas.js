@@ -41,7 +41,7 @@ export const COLUMNAS = [
   { id: 'estado',      label: 'Estado',           valor: (f) => f.estado?.nombre,        comparar: texto },
   {
     id: 'ventas', label: 'Ventas',
-    valor: (f) => f.ventas,
+    valor: (f) => (f.ventas?.cantidad ? f.ventas : null), // sin ventas cuenta como vacío: va al final
     comparar: (a, b) => a.total - b.total || a.cantidad - b.cantidad
   }
 ];

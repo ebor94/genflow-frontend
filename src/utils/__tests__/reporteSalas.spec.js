@@ -104,6 +104,16 @@ describe('reporteSalas.ordenar', () => {
     expect(ids(ordenar(filas, 'ventas', 'desc'))).toEqual([2, 1, 3]);
   });
 
+  it('ventas: los servicios sin ventas van al final, en los dos sentidos', () => {
+    const filas = [
+      F(3, { ventas: { cantidad: 0, total: 0 } }),
+      F(1, { ventas: { cantidad: 1, total: 500 } }),
+      F(2, { ventas: { cantidad: 2, total: 900 } })
+    ];
+    expect(ids(ordenar(filas, 'ventas', 'asc'))).toEqual([1, 2, 3]);
+    expect(ids(ordenar(filas, 'ventas', 'desc'))).toEqual([2, 1, 3]);
+  });
+
   it('empates: ingreso más reciente primero y luego id mayor, en los dos sentidos', () => {
     const filas = [
       F(1, { sala: 'Sala 1', ingreso: '2026-12-01 10:00:00' }),
