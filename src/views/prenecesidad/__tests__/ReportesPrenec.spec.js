@@ -8,6 +8,9 @@ vi.mock('@/components/reportes/ReporteNuevos.vue', () => ({
 vi.mock('@/components/reportes/ReporteDescartados.vue', () => ({
   default: { name: 'ReporteDescartados', props: ['desde', 'hasta'], template: '<div data-testid="rep-descartados">{{ desde }}|{{ hasta }}</div>' }
 }));
+vi.mock('@/components/reportes/ReporteSalas.vue', () => ({
+  default: { name: 'ReporteSalas', props: ['desde', 'hasta'], template: '<div data-testid="rep-salas">{{ desde }}|{{ hasta }}</div>' }
+}));
 
 import ReportesPrenec from '@/views/prenecesidad/ReportesPrenec.vue';
 
@@ -71,5 +74,33 @@ describe('ReportesPrenec', () => {
     await w.find('[data-testid="rango-hasta"] input').setValue('');
     expect(w.find('[data-testid="rango-aviso"]').text()).toBe('Escoge las fechas Desde y Hasta');
     expect(hay(w, 'rep-nuevos')).toBe(false);
+  });
+
+  it('la pestaña Salas de velación monta solo ese reporte, con el mismo rango', async () => {
+    const w = mount(ReportesPrenec);
+    expect(w.find('[data-testid="tab-salas"]').text()).toBe('Salas de velación');
+    await w.find('[data-testid="tab-salas"]').trigger('click');
+    expect(hay(w, 'rep-nuevos')).toBe(false);
+    expect(hay(w, 'rep-descartados')).toBe(false);
+    expect(w.find('[data-testid="rep-salas"]').text()).toBe('2026-12-09|2026-12-09');
+    expect(w.find('[data-testid="tab-salas"]').attributes('aria-selected')).toBe('true');
+  });
+
+  it('en Salas de velación un rango de 93 días avisa y no monta el reporte; uno de 92 sí', async () => {
+    const w = mount(ReportesPrenec);
+    await w.find('[data-testid="tab-salas"]').trigger('click');
+    await w.find('[data-testid="rango-desde"] input').setValue('2026-09-08');
+    expect(w.find('[data-testid="rango-aviso"]').text()).toBe('En Salas de velación el rango no puede pasar de 92 días');
+    expect(hay(w, 'rep-salas')).toBe(false);
+    await w.find('[data-testid="rango-desde"] input').setValue('2026-09-09');
+    expect(hay(w, 'rango-aviso')).toBe(false);
+    expect(w.find('[data-testid="rep-salas"]').text()).toBe('2026-09-09|2026-12-09');
+  });
+
+  it('el mismo rango de 93 días sirve en Clientes nuevos', async () => {
+    const w = mount(ReportesPrenec);
+    await w.find('[data-testid="rango-desde"] input').setValue('2026-09-08');
+    expect(hay(w, 'rango-aviso')).toBe(false);
+    expect(w.find('[data-testid="rep-nuevos"]').text()).toBe('2026-09-08|2026-12-09');
   });
 });

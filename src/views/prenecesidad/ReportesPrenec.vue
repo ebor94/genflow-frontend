@@ -1,7 +1,7 @@
 <script setup>
 /**
  * ReportesPrenec.vue — reportes de Prenecesidad para jefes y supervisores (spec 2026-12-09):
- * clientes nuevos y descartados de un rango. Solo está montada la pestaña abierta; al cambiar
+ * clientes nuevos, descartados y salas de velación (spec 2026-12-10) de un rango. Solo está montada la pestaña abierta; al cambiar
  * de pestaña, sus filtros vuelven a empezar y el rango se mantiene.
  */
 import { ref, computed } from 'vue';
@@ -10,6 +10,7 @@ import { diaLocal } from '@/utils/format';
 import BaseInput from '@/components/ui/BaseInput.vue';
 import ReporteNuevos from '@/components/reportes/ReporteNuevos.vue';
 import ReporteDescartados from '@/components/reportes/ReporteDescartados.vue';
+import ReporteSalas from '@/components/reportes/ReporteSalas.vue';
 
 // Mismos atajos que el Panel supervisor, sin el trimestre.
 const PRESETS = [
@@ -19,11 +20,13 @@ const PRESETS = [
 ];
 const PESTANAS = [
   { id: 'nuevos',      label: 'Clientes nuevos' },
-  { id: 'descartados', label: 'Descartados' }
+  { id: 'descartados', label: 'Descartados' },
+  { id: 'salas',       label: 'Salas de velación' }
 ];
 
-// Mismo límite que el backend: 366 días contando los dos extremos.
+// Mismos límites que el backend, contando los dos extremos: 366 días; en Salas de velación, 92.
 const MAX_DIAS = 366;
+const MAX_DIAS_SALAS = 92;
 
 const hoy = diaLocal();
 const desde = ref(hoy);
@@ -41,6 +44,7 @@ const aviso = computed(() => {
   if (!desde.value || !hasta.value) return 'Escoge las fechas Desde y Hasta';
   if (desde.value > hasta.value) return 'La fecha Desde no puede ser mayor que Hasta';
   const dias = Math.round((Date.parse(hasta.value) - Date.parse(desde.value)) / 86400000) + 1;
+  if (tab.value === 'salas' && dias > MAX_DIAS_SALAS) return `En Salas de velación el rango no puede pasar de ${MAX_DIAS_SALAS} días`;
   if (dias > MAX_DIAS) return `El rango no puede pasar de ${MAX_DIAS} días`;
   return '';
 });
@@ -74,7 +78,8 @@ const aviso = computed(() => {
 
     <template v-if="!aviso">
       <ReporteNuevos v-if="tab === 'nuevos'" :desde="desde" :hasta="hasta" />
-      <ReporteDescartados v-else :desde="desde" :hasta="hasta" />
+      <ReporteDescartados v-else-if="tab === 'descartados'" :desde="desde" :hasta="hasta" />
+      <ReporteSalas v-else :desde="desde" :hasta="hasta" />
     </template>
   </div>
 </template>
