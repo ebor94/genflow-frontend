@@ -10,7 +10,7 @@ import HistorialItem from '@/components/common/HistorialItem.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
 import { useToastStore } from '@/stores/useToastStore';
 
-const HOMENAJE = { id: 57, contratante_nombre: 'MARTA GOMEZ' };
+const HOMENAJE = { id: 57, contratante_nombre: 'MARTA GOMEZ', cliente: { prosp_id: 901, nombre: 'Juan Ruiz' } };
 const ETIQUETA = 'Cliente de Carmen Contreras · Contactado';
 const G = (id, extra = {}) => ({
   gest_id: id, gest_fecha_hora: '2026-11-18T10:40:00', gest_canal: 'llamada',
@@ -42,7 +42,7 @@ describe('GestionesSalaModal', () => {
     await flushPromises();
     expect(salasApi.gestiones).toHaveBeenCalledWith(57, { page: 1, limit: 20 });
     expect(w.text()).toContain('Gestiones del cliente');
-    expect(w.find('[data-testid="gestiones-contratante"]').text()).toBe('MARTA GOMEZ');
+    expect(w.find('[data-testid="gestiones-cliente"]').text()).toBe('Juan Ruiz');
     expect(w.find('[data-testid="gestiones-etiqueta"]').text()).toBe(ETIQUETA);
     expect(ids(w)).toEqual([2, 1]);
     expect(w.findAllComponents(HistorialItem).every((c) => c.props('conVerFirma') === false)).toBe(true);
@@ -50,11 +50,11 @@ describe('GestionesSalaModal', () => {
     expect(w.find('[data-testid="gestiones-mas"]').exists()).toBe(false);
   });
 
-  it('sin nombre del contratante dice "Sin nombre registrado"', async () => {
+  it('sin nombre del cliente dice "Sin nombre registrado"', async () => {
     salasApi.gestiones.mockResolvedValue(PAGINA([G(1)]));
-    const w = factory({ homenaje: { id: 57, contratante_nombre: null } });
+    const w = factory({ homenaje: { id: 57, contratante_nombre: 'MARTA GOMEZ', cliente: { prosp_id: 901, nombre: null } } });
     await flushPromises();
-    expect(w.find('[data-testid="gestiones-contratante"]').text()).toBe('Sin nombre registrado');
+    expect(w.find('[data-testid="gestiones-cliente"]').text()).toBe('Sin nombre registrado');
   });
 
   it('muestra "Cargando gestiones…" mientras llega la primera página', async () => {
@@ -167,7 +167,7 @@ describe('GestionesSalaModal', () => {
       .mockResolvedValueOnce(PAGINA([G(9)]));
     const w = factory();
     await flushPromises();
-    await w.setProps({ homenaje: { id: 58, contratante_nombre: 'JUAN RUIZ' } });
+    await w.setProps({ homenaje: { id: 58, contratante_nombre: 'JUAN RUIZ', cliente: { prosp_id: 902, nombre: 'Ana Rojas' } } });
     await flushPromises();
     primera.resolve(PAGINA([G(1)]));
     await flushPromises();

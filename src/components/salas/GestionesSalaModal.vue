@@ -4,6 +4,8 @@
  * velación en curso, de cualquier asesor y canal (spec 2026-12-03). Lo pide a
  * GET /salas/homenajes/:id/gestiones: el permiso es el de la lista de Salas y no el
  * de la ficha, por eso no ofrece "Ver firma".
+ * El encabezado muestra al cliente vinculado (homenaje.cliente.nombre), que puede
+ * no ser el contratante ni el solicitante actuales (spec 2026-12-09).
  */
 import { ref, watch } from 'vue';
 import { salasApi } from '@/api/salasApi';
@@ -80,8 +82,8 @@ watch(() => [props.open, props.homenaje?.id], ([abierto]) => {
 <template>
   <BaseModal :open="open" title="Gestiones del cliente" @close="emit('close')">
     <div v-if="homenaje" class="mb-4 text-sm">
-      <div data-testid="gestiones-contratante" class="font-semibold text-text1">
-        {{ homenaje.contratante_nombre || 'Sin nombre registrado' }}
+      <div data-testid="gestiones-cliente" class="font-semibold text-text1">
+        {{ homenaje.cliente?.nombre || 'Sin nombre registrado' }}
       </div>
       <div v-if="etiqueta" data-testid="gestiones-etiqueta" class="text-xs text-text3">{{ etiqueta }}</div>
     </div>
