@@ -57,7 +57,7 @@ module.exports = { CATEGORIAS_FUERA_DE_META, sumaALaMeta };
   2. las categorías que suman, en el orden del catálogo;
   3. **"Total meta"**, con la fórmula `SUM` solo de las columnas del paso 2;
   4. las categorías que no suman.
-- `escribir` recibe `{ …, categorias, fueraMeta }`. `categorias` llega ya en el orden de las columnas y `fueraMeta` dice cuáles van después del total.
+- `escribir` recibe `{ …, categorias, fueraMeta }`, con `categorias` en el orden del catálogo. Pone primero las que no están en `fueraMeta`, luego "Total meta" y al final las de `fueraMeta`, cada grupo en el orden de `categorias`. Sin `fueraMeta`, se toma como `[]`.
 - Si no hay categorías que sumen, "Total meta" vale 0 y no lleva fórmula.
 - Si hay categorías fuera de la meta, la fila 2 dice: "Cambia solo los valores. No agregues filas ni columnas. Las columnas después de «Total meta» no suman a la meta." Si no hay, queda el texto de hoy.
 
