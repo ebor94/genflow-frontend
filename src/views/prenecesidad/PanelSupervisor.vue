@@ -29,14 +29,15 @@ const hasta = ref(hoyISO);
 const loading = ref(false);
 const showCargarLista = ref(false);
 
-// Asesor cuyas gestiones se ven, con el rango del panel al abrir la ventana (spec 2026-12-10).
+// Asesor cuyas gestiones se ven, con el rango con que se cargó la tabla (spec 2026-12-10).
 const viendo = ref(null);
 function verGestiones(a) {
+  if (!rangoCargado.value) return;
   viendo.value = {
     usrId: a.usuario?.usr_id,
     nombre: `${a.usuario?.usr_nombre || ''} ${a.usuario?.usr_apellido || ''}`.trim(),
-    desde: desde.value,
-    hasta: hasta.value
+    desde: rangoCargado.value.desde,
+    hasta: rangoCargado.value.hasta
   };
 }
 
@@ -74,27 +75,38 @@ watch(grupos, (g) => {
   if (g.length === 1) tab.value = String(g[0].grupo_id);
 }, { immediate: true });
 
+// Solo se aplica la respuesta del último pedido, y se guarda con qué rango se cargó la tabla
+// para que la ventana de gestiones abra con las fechas de los números que se ven.
+let pedido = 0;
+const rangoCargado = ref(null);
+
 async function cargar() {
   if (!grupos.value.length) return;
+  const actual = ++pedido;
+  dataPorGrupo.value = new Map();
+  rangoCargado.value = null;
   if (desde.value > hasta.value) {
+    loading.value = false;
     notify(new Error('La fecha "Desde" no puede ser mayor que "Hasta"'));
     return;
   }
+  const rango = { desde: desde.value, hasta: hasta.value };
   loading.value = true;
-  dataPorGrupo.value = new Map();
   try {
     // Cargar reportes en paralelo de TODOS los grupos supervisados
     const resultados = await Promise.all(
       grupos.value.map(g =>
-        reportesApi.equipo(g.grupo_id, { desde: desde.value, hasta: hasta.value })
+        reportesApi.equipo(g.grupo_id, rango)
           .then(r => [g.grupo_id, r.data])
       )
     );
+    if (actual !== pedido) return;
     const m = new Map();
     for (const [gid, data] of resultados) m.set(gid, data);
     dataPorGrupo.value = m;
-  } catch (e) { notify(e); }
-  finally { loading.value = false; }
+    rangoCargado.value = rango;
+  } catch (e) { if (actual === pedido) notify(e); }
+  finally { if (actual === pedido) loading.value = false; }
 }
 
 onMounted(cargar);

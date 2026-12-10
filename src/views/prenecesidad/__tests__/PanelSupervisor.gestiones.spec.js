@@ -69,3 +69,75 @@ describe('PanelSupervisor · gestiones del asesor', () => {
     expect(modal(w).props('open')).toBe(false);
   });
 });
+
+describe('PanelSupervisor · la tabla y la ventana usan el rango que se cargó', () => {
+  const respuesta = (fila) => ({ success: true, data: { registra_ventas: false, asesores: [fila] } });
+  const VIEJA = { ...FILA, snap_gestiones_realizadas: 9 };
+  let pedidos;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    pedidos = [];
+    reportesApi.equipo.mockImplementation(() => {
+      let resolve;
+      const promise = new Promise((r) => { resolve = r; });
+      pedidos.push({ resolve });
+      return promise;
+    });
+  });
+
+  async function montarYCambiarDesde(valor) {
+    const w = factory();
+    await flushPromises();
+    const [desde] = w.findAll('input[type="date"]');
+    await desde.setValue(valor);
+    await flushPromises();
+    return w;
+  }
+
+  it('una respuesta vieja que llega tarde no pisa la tabla del rango nuevo', async () => {
+    const w = await montarYCambiarDesde('2026-12-01');
+    expect(pedidos).toHaveLength(2);
+    pedidos[1].resolve(respuesta(FILA));
+    await flushPromises();
+    pedidos[0].resolve(respuesta(VIEJA));
+    await flushPromises();
+    const btn = w.get('[data-testid="btn-gestiones-8"]');
+    expect(btn.text()).toBe('5');
+    await btn.trigger('click');
+    expect(modal(w).props('desde')).toBe('2026-12-01');
+    expect(modal(w).props('hasta')).toBe(diaLocal());
+  });
+
+  it('si la respuesta vieja llega primero, la tabla sigue cargando hasta la nueva', async () => {
+    const w = await montarYCambiarDesde('2026-12-01');
+    pedidos[0].resolve(respuesta(VIEJA));
+    await flushPromises();
+    expect(w.find('[data-testid="btn-gestiones-8"]').exists()).toBe(false);
+    expect(w.text()).toContain('Cargando');
+    pedidos[1].resolve(respuesta(FILA));
+    await flushPromises();
+    expect(w.get('[data-testid="btn-gestiones-8"]').text()).toBe('5');
+  });
+
+  it('con Desde después de Hasta la tabla se vacía y no se puede abrir la ventana', async () => {
+    reportesApi.equipo.mockResolvedValue(respuesta(FILA));
+    const w = factory();
+    await flushPromises();
+    expect(w.find('[data-testid="btn-gestiones-8"]').exists()).toBe(true);
+    const [desde] = w.findAll('input[type="date"]');
+    await desde.setValue('2999-01-01');
+    await flushPromises();
+    expect(w.find('[data-testid="btn-gestiones-8"]').exists()).toBe(false);
+    expect(reportesApi.equipo).toHaveBeenCalledTimes(1);
+  });
+
+  it('una respuesta que llega después de poner un rango inválido no vuelve a llenar la tabla', async () => {
+    const w = await montarYCambiarDesde('2999-01-01');
+    expect(pedidos).toHaveLength(1);
+    pedidos[0].resolve(respuesta(FILA));
+    await flushPromises();
+    expect(w.find('[data-testid="btn-gestiones-8"]').exists()).toBe(false);
+    expect(w.text()).not.toContain('Cargando');
+  });
+});
