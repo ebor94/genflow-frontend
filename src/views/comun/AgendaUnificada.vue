@@ -148,9 +148,11 @@ async function eliminar(ev) {
 }
 
 function abrirProspecto(p) {
-  // Navegación por área del prospecto
+  // Navegación por área del prospecto. Los demás (Prenecesidad) van a la
+  // ficha del cliente; antes el botón no hacía nada con ellos.
   if (p.prosp_grupo_id === 3) router.push({ name: 'pap-mis-visitas' });
   else if (p.empresa) router.push({ name: 'emp-ficha', params: { id: p.empresa.empresa_id } });
+  else router.push({ name: 'prenec-ficha', params: { id: p.prosp_id } });
 }
 
 function hora(dt) {
