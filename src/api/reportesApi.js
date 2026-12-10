@@ -20,5 +20,9 @@ export const reportesApi = {
   /** Reportes de Prenecesidad (spec 2026-12-09): { desde, hasta, origen, asesor_id, page, limit }. */
   prenecNuevos:      (params = {}) => api.get('/reportes/prenec/nuevos', { params }).then(r => r.data),
   /** { desde, hasta, motivo (código o 'SIN_MOTIVO'), asesor_id, page, limit }. */
-  prenecDescartados: (params = {}) => api.get('/reportes/prenec/descartados', { params }).then(r => r.data)
+  prenecDescartados: (params = {}) => api.get('/reportes/prenec/descartados', { params }).then(r => r.data),
+  /** Salas de velación (spec 2026-12-10): { desde, hasta }. */
+  prenecSalas:       (params = {}) => api.get('/reportes/prenec/salas', { params }).then(r => r.data),
+  /** Excel de lo que se ve: { desde, hasta, ids } en el orden de la pantalla. Devuelve la respuesta de axios (Blob). */
+  prenecSalasExcel:  (body) => api.post('/reportes/prenec/salas/excel', body, { responseType: 'blob' })
 };

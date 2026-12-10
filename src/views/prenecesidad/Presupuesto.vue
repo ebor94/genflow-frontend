@@ -6,6 +6,7 @@ import { useApiError } from '@/composables/useApiError';
 import { presupuestosApi } from '@/api/presupuestosApi';
 import { fmtCOP, fmtFechaHora } from '@/utils/format';
 import { areaPrenec, cumplimiento, mesesOpciones } from '@/utils/presupuesto';
+import { mensajeDeBlob, guardarArchivo } from '@/utils/descargas';
 
 import KpiCard from '@/components/dashboard/KpiCard.vue';
 import BaseSelect from '@/components/ui/BaseSelect.vue';
@@ -124,13 +125,6 @@ function elegirGrupo(id) {
 }
 
 // ── Plantilla ──
-async function mensajeDeBlob(blob) {
-  try {
-    const j = JSON.parse(await blob.text());
-    return j.message || j.error || null;
-  } catch { return null; }
-}
-
 async function descargarPlantilla() {
   const { anio, mes: m } = periodo();
   const porDefecto = `presupuesto-prenecesidad-${anio}-${String(m).padStart(2, '0')}.xlsx`;
@@ -141,14 +135,7 @@ async function descargarPlantilla() {
       toast.error((await mensajeDeBlob(r.data)) || 'No se pudo descargar la plantilla');
       return;
     }
-    const cd = r.headers?.['content-disposition'] || '';
-    const nombre = /filename="?([^";]+)"?/i.exec(cd)?.[1] || porDefecto;
-    const url = URL.createObjectURL(r.data);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = nombre;
-    a.click();
-    URL.revokeObjectURL(url);
+    guardarArchivo(r, porDefecto);
   } catch (e) {
     const data = e?.response?.data;
     const msg = data instanceof Blob ? await mensajeDeBlob(data) : null;
