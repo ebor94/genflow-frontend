@@ -56,7 +56,7 @@ function irAProspecto(p) {
       <span class="text-base text-text2">🔎 Buscar</span>
     </template>
 
-    <BaseInput v-model="q" placeholder="Nombre, teléfono, email, NIT, # caso..." autocomplete="off" />
+    <BaseInput v-model="q" placeholder="Nombre, teléfono, email, NIT, # orden, # caso..." autocomplete="off" />
 
     <div v-if="buscando" class="text-text3 text-center py-6 text-sm">Buscando...</div>
 
@@ -74,6 +74,7 @@ function irAProspecto(p) {
               <span>{{ formato(p.persona?.persona_telefono_principal) }}</span>
               <span v-if="p.estado">· {{ p.estado.estado_nombre }}</span>
               <span v-if="p.asesor">· {{ p.asesor.usr_nombre }}</span>
+              <span v-if="p.prosp_orden_servicio" :data-testid="`orden-${p.prosp_id}`">· Orden {{ p.prosp_orden_servicio }}</span>
             </div>
           </li>
         </ul>
