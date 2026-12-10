@@ -310,3 +310,83 @@ describe('SalasVelacion', () => {
     expect(w.findComponent(RegistrarGestion).props('open')).toBe(true);
   });
 });
+
+const CONTRATANTE = { nombre: 'JUAN RUIZ PEREZ', telefono: '3109876543' };
+const texto = (w, testid) => w.find(`[data-testid="${testid}"]`).text().replace(/\s+/g, ' ');
+
+describe('SalasVelacion: ser querido, contratante y solicitante (spec 2026-12-09)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    salasApi.listar.mockResolvedValue({ success: true, data: LISTA });
+    salasApi.servicios.mockResolvedValue(RESP({}));
+  });
+
+  it('con datos del ERP: ser querido y contratante del ERP, solicitante de H360, en ese orden', async () => {
+    salasApi.servicios.mockResolvedValue(RESP({ 55: SERVICIO({ ser_querido: 'PEREZ GOMEZ LUIS', contratante: CONTRATANTE }) }));
+    const w = factory();
+    await flushPromises();
+    const tarjeta = w.find('[data-testid="homenaje-55"]');
+    expect(tarjeta.text()).toContain('PEREZ GOMEZ LUIS');
+    expect(tarjeta.text()).not.toContain('Luis Pérez');
+    expect(texto(w, 'contratante-55')).toBe('Contratante: JUAN RUIZ PEREZ · 3109876543');
+    expect(texto(w, 'solicitante-55')).toBe('Solicitante: MARTA GOMEZ · 3001234567');
+    const html = tarjeta.html();
+    expect(html.indexOf('datos-servicio')).toBeLessThan(html.indexOf('contratante-55'));
+    expect(html.indexOf('contratante-55')).toBeLessThan(html.indexOf('solicitante-55'));
+  });
+
+  it('sin datos del ERP: ser querido de H360 y "Sin datos del ERP"', async () => {
+    salasApi.servicios.mockResolvedValue(RESP({ 55: SERVICIO() }, 'No se pudieron leer los datos del ERP.'));
+    const w = factory();
+    await flushPromises();
+    expect(w.find('[data-testid="homenaje-55"]').text()).toContain('Luis Pérez');
+    expect(texto(w, 'contratante-55')).toBe('Contratante: Sin datos del ERP');
+    expect(texto(w, 'contratante-57')).toBe('Contratante: Sin datos del ERP');
+  });
+
+  it('el solicitante sin nombre dice "Sin nombre registrado" y sin teléfono no lo muestra', async () => {
+    salasApi.listar.mockResolvedValue({ success: true, data: [H(55, { contratante_nombre: null, contratante_telefono: '' })] });
+    const w = factory();
+    await flushPromises();
+    expect(texto(w, 'solicitante-55')).toBe('Solicitante: Sin nombre registrado');
+  });
+
+  it('mientras llegan los datos del ERP: "Cargando…" y Atender deshabilitado; al llegar se habilita', async () => {
+    const pendiente = diferido();
+    salasApi.servicios.mockReturnValueOnce(pendiente.promise);
+    const w = factory();
+    await flushPromises();
+    expect(texto(w, 'contratante-55')).toBe('Contratante: Cargando…');
+    expect(w.find('[data-testid="btn-atender-55"]').attributes('disabled')).toBeDefined();
+    pendiente.resolve(RESP({ 55: SERVICIO({ contratante: CONTRATANTE }) }));
+    await flushPromises();
+    expect(texto(w, 'contratante-55')).toBe('Contratante: JUAN RUIZ PEREZ · 3109876543');
+    expect(w.find('[data-testid="btn-atender-55"]').attributes('disabled')).toBeUndefined();
+  });
+
+  it('al recargar, el contratante que ya estaba se conserva mientras llegan los nuevos datos', async () => {
+    const pendiente = diferido();
+    salasApi.servicios
+      .mockResolvedValueOnce(RESP({ 55: SERVICIO({ contratante: CONTRATANTE }) }))
+      .mockReturnValueOnce(pendiente.promise);
+    const w = factory();
+    await flushPromises();
+    await recargar(w);
+    await flushPromises();
+    expect(texto(w, 'contratante-55')).toBe('Contratante: JUAN RUIZ PEREZ · 3109876543');
+    expect(texto(w, 'contratante-57')).toBe('Contratante: Cargando…');
+    pendiente.resolve(RESP({}));
+    await flushPromises();
+  });
+
+  it('la ventana de atender recibe los datos del ERP de ese homenaje', async () => {
+    const servicio = SERVICIO({ contratante: CONTRATANTE });
+    salasApi.servicios.mockResolvedValue(RESP({ 55: servicio }));
+    const w = factory();
+    await flushPromises();
+    const modal = w.findComponent(AtenderContratanteModal);
+    expect(modal.props('servicio')).toBeNull();
+    await w.find('[data-testid="btn-atender-55"]').trigger('click');
+    expect(modal.props('servicio')).toEqual(servicio);
+  });
+});

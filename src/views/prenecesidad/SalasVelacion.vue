@@ -4,13 +4,16 @@
  * para que los asesores de Prenecesidad atiendan al contratante y registren visitas.
  * Cada tarjeta muestra además los datos del servicio (plan, exequias, destino
  * final y observaciones), que llegan en una segunda petición: la lista no los espera.
+ * El ser querido y el contratante salen de esa segunda petición (ERP) y el
+ * solicitante, de la lista (H360): utils/personasSala, spec 2026-12-09.
  */
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { salasApi } from '@/api/salasApi';
 import { useToastStore } from '@/stores/useToastStore';
 import { useApiError } from '@/composables/useApiError';
 import { fmtFecha, fmtRelativo } from '@/utils/format';
+import { personasSala } from '@/utils/personasSala';
 
 import BaseButton from '@/components/ui/BaseButton.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
@@ -36,6 +39,19 @@ const servicios = ref({});          // datos del servicio por id de homenaje
 const cargandoServicios = ref(false);
 const avisoServicios = ref(null);
 let pedidoServicios = 0;            // solo se aplica la respuesta de la última petición
+
+// Ser querido, contratante y solicitante de cada tarjeta (spec 2026-12-09).
+const personasPor = computed(() => Object.fromEntries(
+  homenajes.value.map((h) => [h.id, personasSala(h, servicios.value[h.id] || null)])
+));
+
+// "Cargando…" con la misma condición que DatosServicio: al recargar, una tarjeta
+// que ya tenía datos los conserva.
+function textoContratante(h) {
+  const { contratante } = personasPor.value[h.id];
+  if (contratante) return contratante.nombre;
+  return cargandoServicios.value && !servicios.value[h.id] ? 'Cargando…' : 'Sin datos del ERP';
+}
 
 async function cargar() {
   cargando.value = true;
@@ -181,13 +197,18 @@ onMounted(cargar);
           <span class="font-semibold truncate">{{ h.sala_nombre }} · {{ h.sede_nombre }}</span>
           <span class="shrink-0">{{ fmtRelativo(h.registrado_at) }}</span>
         </div>
-        <div class="font-semibold text-text1">{{ h.nombre_ser_querido || '—' }}</div>
+        <div class="font-semibold text-text1">{{ personasPor[h.id].serQuerido || '—' }}</div>
         <div v-if="h.contrato" class="text-xs text-text3">Contrato {{ h.contrato }}</div>
         <DatosServicio :servicio="servicios[h.id] || null" :cargando="cargandoServicios" />
-        <div class="text-sm">
+        <div :data-testid="`contratante-${h.id}`" class="text-sm">
           <span class="text-text3">Contratante:</span>
-          {{ h.contratante_nombre || 'Sin nombre registrado' }}
-          <span v-if="h.contratante_telefono" class="text-text3">· {{ h.contratante_telefono }}</span>
+          {{ textoContratante(h) }}
+          <span v-if="personasPor[h.id].contratante?.telefono" class="text-text3">· {{ personasPor[h.id].contratante.telefono }}</span>
+        </div>
+        <div :data-testid="`solicitante-${h.id}`" class="text-sm">
+          <span class="text-text3">Solicitante:</span>
+          {{ personasPor[h.id].solicitante?.nombre || 'Sin nombre registrado' }}
+          <span v-if="personasPor[h.id].solicitante?.telefono" class="text-text3">· {{ personasPor[h.id].solicitante.telefono }}</span>
         </div>
         <span :data-testid="`etiqueta-${h.id}`"
               class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold"
@@ -198,7 +219,8 @@ onMounted(cargar);
         <div v-if="h.puede_atender || h.cliente" class="pt-1 flex flex-wrap gap-2">
           <template v-if="h.puede_atender">
             <BaseButton v-if="!h.cliente" :data-testid="`btn-atender-${h.id}`"
-                        variant="primary" size="sm" @click="atendiendo = h">Atender contratante</BaseButton>
+                        variant="primary" size="sm" :disabled="cargandoServicios"
+                        @click="atendiendo = h">Atender contratante</BaseButton>
             <BaseButton v-else-if="h.cliente.es_mio" :data-testid="`btn-ficha-${h.id}`"
                         variant="primary" size="sm" @click="irAFicha(h.cliente.prosp_id, h.id)">Abrir ficha</BaseButton>
             <BaseButton v-else :data-testid="`btn-visita-${h.id}`"
@@ -211,6 +233,7 @@ onMounted(cargar);
     </div>
 
     <AtenderContratanteModal :open="!!atendiendo" :homenaje="atendiendo"
+                             :servicio="atendiendo ? servicios[atendiendo.id] || null : null"
                              @close="atendiendo = null"
                              @atendido="(data) => onAtendido(atendiendo, data)"
                              @cerrado="onCerrado" />
