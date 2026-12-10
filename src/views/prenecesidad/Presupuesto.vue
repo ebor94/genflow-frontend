@@ -102,6 +102,20 @@ const totales = computed(() => visibles.value.reduce(
 ));
 const pctTotal = computed(() => cumplimiento(totales.value.realizado, totales.value.presupuesto));
 
+// CYM y Póliza integral: se ven aparte y no suman a la meta. Sin la lista (backend viejo), no hay línea.
+const fueraMeta = computed(() => datos.value?.categorias_fuera_meta || []);
+const totalesFuera = computed(() => visibles.value.reduce(
+  (t, a) => ({
+    presupuesto: t.presupuesto + (Number(a.fuera_meta?.presupuesto) || 0),
+    realizado: t.realizado + (Number(a.fuera_meta?.realizado) || 0)
+  }),
+  { presupuesto: 0, realizado: 0 }
+));
+const nombresFuera = computed(() => {
+  const n = fueraMeta.value;
+  return n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}` : (n[0] || '');
+});
+
 const elegido = computed(() => visibles.value.find((a) => a.usr_id === asesorSel.value) || null);
 
 function elegirGrupo(id) {
@@ -195,6 +209,7 @@ async function descargarPlantilla() {
             </div>
           </div>
         </div>
+        <p v-if="fueraMeta.length" data-testid="fuera-meta" class="-mt-2 mb-5 text-sm text-text2">No suman a la meta: {{ nombresFuera }} · realizado {{ fmtCOP(totalesFuera.realizado) }} de {{ fmtCOP(totalesFuera.presupuesto) }}</p>
 
         <div v-if="!soloUno" class="sv-card p-5 mb-5">
           <h2 class="font-serif text-lg text-brown-deep mb-3">Por asesor</h2>
@@ -203,7 +218,7 @@ async function descargarPlantilla() {
 
         <div v-if="elegido" data-testid="tabla-presupuesto" class="sv-card p-5">
           <h2 data-testid="tabla-titulo" class="font-serif text-lg text-brown-deep mb-3">{{ elegido.nombre }}<span v-if="elegido.activo === false" class="ml-2 rounded-full border border-text3/40 px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase text-text2">Retirado</span></h2>
-          <TablaPresupuesto :asesor="elegido" :categorias="categorias" />
+          <TablaPresupuesto :asesor="elegido" :categorias="categorias" :fuera-meta="fueraMeta" />
         </div>
         <p v-else-if="!soloUno" class="text-center text-sm text-text3">Toca un asesor para ver su detalle por categoría.</p>
         </div>

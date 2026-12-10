@@ -304,3 +304,78 @@ describe('Presupuesto (cumplimiento mostrado)', () => {
     expect(w.find('[data-testid="tabla-presupuesto"] [data-estado]').text()).toContain('99 %');
   });
 });
+
+describe('Presupuesto (no suman a la meta)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 25, 10));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const conFuera = (extra = {}) => respuesta({
+    categorias: ['Exequial', 'CYM', 'Póliza integral'],
+    categorias_fuera_meta: ['CYM', 'Póliza integral'],
+    grupos: [{ grupo_id: 1, nombre: 'Grupo Norte' }, { grupo_id: 2, nombre: 'Grupo Sur' }],
+    asesores: [
+      A(10, 'Ana Ruiz', 1, 1000, 500, { fuera_meta: { presupuesto: 300, realizado: 200 } }),
+      A(11, 'Luis Paz', 1, 2000, 2500, { fuera_meta: { presupuesto: 100, realizado: 50 } }),
+      A(12, 'Eva Gil', 2, 4000, 1000, { fuera_meta: { presupuesto: 900, realizado: 900 } })
+    ],
+    ...extra
+  });
+
+  it('muestra la línea con los nombres y las sumas de la pestaña; las tarjetas no las suman', async () => {
+    presupuestosApi.obtener.mockResolvedValue(conFuera());
+    const w = factory();
+    await flushPromises();
+    expect(w.find('[data-testid="fuera-meta"]').text())
+      .toBe(`No suman a la meta: CYM y Póliza integral · realizado ${fmtCOP(250)} de ${fmtCOP(400)}`);
+    expect(w.find('[data-testid="total-presupuesto"]').text()).toContain(fmtCOP(3000));
+    expect(w.find('[data-testid="total-realizado"]').text()).toContain(fmtCOP(3000));
+  });
+
+  it('al cambiar de pestaña, las sumas son las de esa pestaña', async () => {
+    presupuestosApi.obtener.mockResolvedValue(conFuera());
+    const w = factory();
+    await flushPromises();
+    await w.findAll('[role="tab"]')[1].trigger('click');
+    expect(w.find('[data-testid="fuera-meta"]').text()).toContain(`realizado ${fmtCOP(900)} de ${fmtCOP(900)}`);
+  });
+
+  it('con tres nombres los une con comas y «y»', async () => {
+    presupuestosApi.obtener.mockResolvedValue(conFuera({ categorias_fuera_meta: ['CYM', 'Póliza integral', 'Otra'] }));
+    const w = factory();
+    await flushPromises();
+    expect(w.find('[data-testid="fuera-meta"]').text()).toContain('No suman a la meta: CYM, Póliza integral y Otra ·');
+  });
+
+  it('un asesor sin fuera_meta cuenta como cero', async () => {
+    presupuestosApi.obtener.mockResolvedValue(conFuera({
+      grupos: [{ grupo_id: 1, nombre: 'Grupo Norte' }],
+      asesores: [A(10, 'Ana Ruiz', 1, 1000, 500), A(11, 'Luis Paz', 1, 2000, 2500, { fuera_meta: { presupuesto: 100, realizado: 50 } })]
+    }));
+    const w = factory();
+    await flushPromises();
+    expect(w.find('[data-testid="fuera-meta"]').text()).toContain(`realizado ${fmtCOP(50)} de ${fmtCOP(100)}`);
+  });
+
+  it.each([
+    ['sin categorias_fuera_meta (backend viejo)', {}],
+    ['con la lista vacía', { categorias_fuera_meta: [] }]
+  ])('%s no hay línea', async (_n, extra) => {
+    presupuestosApi.obtener.mockResolvedValue(respuesta(extra));
+    const w = factory();
+    await flushPromises();
+    expect(w.find('[data-testid="fuera-meta"]').exists()).toBe(false);
+  });
+
+  it('la tabla del asesor recibe las categorías fuera de la meta', async () => {
+    presupuestosApi.obtener.mockResolvedValue(conFuera());
+    const w = factory();
+    await flushPromises();
+    await w.find('[data-testid="asesor-10"]').trigger('click');
+    expect(w.find('[data-testid="titulo-fuera-meta"]').exists()).toBe(true);
+    expect(w.find('[data-testid="fila-total"]').find('th').text()).toBe('Total meta');
+  });
+});
