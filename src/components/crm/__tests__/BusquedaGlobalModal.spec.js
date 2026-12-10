@@ -47,10 +47,15 @@ describe('BusquedaGlobalModal: número de orden', () => {
     expect(w.find('[data-testid="orden-11"]').text()).toBe('· Orden 42662');
   });
 
-  it('sin número de orden no muestra nada', async () => {
-    const w = await buscarCon('Cliente', [prospecto({ prosp_orden_servicio: null })]);
+  it.each([null, ''])('sin número de orden (%j) no muestra nada', async (sinNumero) => {
+    const w = await buscarCon('Cliente', [prospecto({ prosp_orden_servicio: sinNumero })]);
     expect(w.text()).toContain('Cliente Prueba');
     expect(w.find('[data-testid="orden-11"]').exists()).toBe(false);
+  });
+
+  it('la línea del prospecto pasa a varios renglones si no cabe', async () => {
+    const w = await buscarCon('42662', [prospecto({ prosp_orden_servicio: '42662' })]);
+    expect(w.find('[data-testid="orden-11"]').element.parentElement.classList.contains('flex-wrap')).toBe(true);
   });
 
   it('el texto de ayuda menciona el número de orden', () => {

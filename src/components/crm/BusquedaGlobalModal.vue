@@ -70,7 +70,7 @@ function irAProspecto(p) {
             <div class="font-semibold text-text1">
               {{ p.persona?.persona_nombre }} {{ p.persona?.persona_apellido || '' }}
             </div>
-            <div class="text-xs text-text3 flex gap-2">
+            <div class="text-xs text-text3 flex flex-wrap gap-x-2">
               <span>{{ formato(p.persona?.persona_telefono_principal) }}</span>
               <span v-if="p.estado">· {{ p.estado.estado_nombre }}</span>
               <span v-if="p.asesor">· {{ p.asesor.usr_nombre }}</span>
