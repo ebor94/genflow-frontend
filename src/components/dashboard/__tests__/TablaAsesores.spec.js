@@ -35,4 +35,25 @@ describe('TablaAsesores', () => {
     expect(mount(TablaAsesores, { props: { asesores: [] } }).get('td').attributes('colspan')).toBe('5');
     expect(mount(TablaAsesores, { props: { asesores: [], conVentas: true } }).get('td').attributes('colspan')).toBe('6');
   });
+
+  it('con gestiones, el número es un botón que emite ver-gestiones con la fila', async () => {
+    const fila = { ...FILA, snap_usuario_id: 8, usuario: { ...FILA.usuario, usr_id: 8 } };
+    const w = mount(TablaAsesores, { props: { asesores: [fila] } });
+    const b = w.get('[data-testid="btn-gestiones-8"]');
+    expect(b.element.tagName).toBe('BUTTON');
+    expect(b.attributes('type')).toBe('button');
+    expect(b.text()).toBe('5');
+    expect(b.attributes('aria-label')).toBe('Ver las gestiones de Denis M');
+    expect(b.attributes('title')).toBe('Ver las gestiones de Denis M');
+    await b.trigger('click');
+    expect(w.emitted('ver-gestiones')).toEqual([[fila]]);
+  });
+
+  it('sin gestiones el número sigue siendo texto', () => {
+    const fila = { ...FILA, snap_gestiones_realizadas: 0, usuario: { ...FILA.usuario, usr_id: 8 } };
+    const w = mount(TablaAsesores, { props: { asesores: [fila] } });
+    expect(w.find('[data-testid="btn-gestiones-8"]').exists()).toBe(false);
+    expect(w.find('button').exists()).toBe(false);
+    expect(w.findAll('td')[1].text()).toBe('0');
+  });
 });

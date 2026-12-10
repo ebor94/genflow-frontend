@@ -17,6 +17,7 @@ import TablaAsesores from '@/components/dashboard/TablaAsesores.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseInput from '@/components/ui/BaseInput.vue';
 import CargarListaModal from '@/components/crm/CargarListaModal.vue';
+import GestionesAsesorModal from '@/components/dashboard/GestionesAsesorModal.vue';
 
 const auth = useAuthStore();
 const { notify } = useApiError();
@@ -27,6 +28,17 @@ const desde = ref(hoyISO);
 const hasta = ref(hoyISO);
 const loading = ref(false);
 const showCargarLista = ref(false);
+
+// Asesor cuyas gestiones se ven, con el rango del panel al abrir la ventana (spec 2026-12-10).
+const viendo = ref(null);
+function verGestiones(a) {
+  viendo.value = {
+    usrId: a.usuario?.usr_id,
+    nombre: `${a.usuario?.usr_nombre || ''} ${a.usuario?.usr_apellido || ''}`.trim(),
+    desde: desde.value,
+    hasta: hasta.value
+  };
+}
 
 // Presets de rango — utiles para el supervisor (Hoy, Semana, Mes, Trimestre)
 const PRESETS = [
@@ -179,9 +191,11 @@ const titulo = computed(() => {
         Rendimiento del equipo
         <span class="text-sm text-text3 font-sans">({{ asesoresVisibles.length }} asesores)</span>
       </h2>
-      <TablaAsesores :asesores="asesoresVisibles" :con-ventas="conVentas" />
+      <TablaAsesores :asesores="asesoresVisibles" :con-ventas="conVentas" @ver-gestiones="verGestiones" />
     </template>
 
     <CargarListaModal :open="showCargarLista" @close="showCargarLista = false" @cargada="() => { showCargarLista = false; cargar(); }" />
+    <GestionesAsesorModal :open="!!viendo" :asesor="viendo" :desde="viendo?.desde || ''" :hasta="viendo?.hasta || ''"
+                          @close="viendo = null" />
   </div>
 </template>

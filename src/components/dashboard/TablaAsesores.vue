@@ -6,6 +6,10 @@ const props = defineProps({
   asesores: { type: Array, default: () => [] }, // filas de reporteEquipo: [{ usuario, snap_* }]
   conVentas: { type: Boolean, default: false }  // el área registra el valor vendido
 });
+const emit = defineEmits(['ver-gestiones']);
+
+// Para el botón de las gestiones (spec 2026-12-10).
+const nombreDe = (a) => `${a.usuario?.usr_nombre || ''} ${a.usuario?.usr_apellido || ''}`.trim();
 
 // Sin metas cargadas no hay con qué comparar: la columna no se muestra.
 const conMeta = computed(() => props.asesores.some((a) => a.snap_meta_contratos > 0));
@@ -34,7 +38,15 @@ function pct(v, m) { return m > 0 ? Math.min(100, Math.round((v / m) * 100)) : 0
             <div class="font-semibold text-text1">{{ a.usuario?.usr_nombre }} {{ a.usuario?.usr_apellido }}</div>
             <div class="text-xs text-text3">{{ a.usuario?.usr_email }}</div>
           </td>
-          <td class="px-4 py-3 text-right">{{ a.snap_gestiones_realizadas }}</td>
+          <td class="px-4 py-3 text-right">
+            <button v-if="a.snap_gestiones_realizadas > 0" type="button"
+                    :data-testid="`btn-gestiones-${a.usuario?.usr_id}`"
+                    :title="`Ver las gestiones de ${nombreDe(a)}`"
+                    :aria-label="`Ver las gestiones de ${nombreDe(a)}`"
+                    class="font-semibold text-sage hover:underline"
+                    @click="emit('ver-gestiones', a)">{{ a.snap_gestiones_realizadas }}</button>
+            <template v-else>{{ a.snap_gestiones_realizadas }}</template>
+          </td>
           <td class="px-4 py-3 text-right">{{ a.snap_interesados_nuevos }}</td>
           <td class="px-4 py-3 text-right font-semibold text-sage">{{ a.snap_contratos_cerrados }}</td>
           <td v-if="conVentas" class="px-4 py-3 text-right whitespace-nowrap">{{ fmtCOP(Number(a.snap_valor_vendido_cop || 0)) }}</td>
