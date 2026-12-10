@@ -17,14 +17,20 @@ Agrega una tercera consulta, **prospectos por número de orden**, que corre en e
 
 - **Cuándo corre:** solo si `q` puede ser un número de orden.
   - El número es `q` sin espacios alrededor.
+  - Debe tener al menos un dígito (ajuste de la revisión final, aprobado por el usuario). Así no corre en búsquedas por nombre o correo como "Ana".
   - Debe cumplir `SIN_ESPACIOS` y tener como máximo `MAX_ORDEN_SERVICIO` (20) caracteres. Las dos constantes vienen de `src/sv/utils/ordenServicio.js`.
   - Así, buscar "Ana Ruiz" no la dispara.
 - **Consulta:** `SvProspecto.findAll`.
   - `where`: `buildScopeWhere(scope)` más `prosp_orden_servicio LIKE '%<número>%'`.
   - Mismos `include` que la consulta por nombre: `persona` (`required: true`, sin `where`), `estado` y `asesor` con `usr_id`, `usr_nombre`, `usr_apellido`.
-  - `order`: primero `LENGTH(prosp_orden_servicio)` ascendente y luego `prosp_id` descendente. El número exacto es la coincidencia más corta posible, así que sale primero aunque haya otras que lo contengan.
+  - `order`: primero `LENGTH(prosp_orden_servicio)` ascendente y luego `prosp_id` descendente. El número exacto es la coincidencia más corta posible, así que sale primero aunque haya otras que lo contengan. La columna va calificada con el modelo (`SvProspecto.prosp_orden_servicio`).
   - `limit`: el mismo `limit` del buscador.
-- **Unión con los prospectos por nombre y teléfono:** primero los encontrados por orden y luego los demás, sin repetir `prosp_id`, hasta `limit` en total.
+- **Unión con los prospectos por nombre y teléfono** (ajuste de la revisión final, aprobado por el usuario), sin repetir `prosp_id` y hasta `limit` en total:
+  1. Los de orden exacta: el número guardado es igual a lo escrito, sin distinguir mayúsculas, como el LIKE de MySQL.
+  2. Los encontrados por nombre y teléfono.
+  3. Los de orden parcial: el número solo contiene lo escrito.
+
+  Así, quien escribe parte de un teléfono no queda tapado por órdenes que contienen esos dígitos.
 - **Sin cambios:**
   - La consulta de personas y la de prospectos por nombre y teléfono.
   - La validación: `q` de mínimo 2 caracteres, `limit` entre 1 y 20 con 5 por omisión.
@@ -45,7 +51,8 @@ No se agrega índice: con "que lo contenga" (`LIKE '%…%'`) un índice no ayuda
 
 - En cada prospecto de la lista, la línea pequeña (teléfono · estado · asesor) suma "· Orden 42662" al final cuando `p.prosp_orden_servicio` tiene número.
   - Va en un `<span data-testid="orden-<prosp_id>">`.
-  - Sin número, no se muestra nada.
+  - Sin número (null o vacío), no se muestra nada.
+  - La línea pasa a varios renglones si no cabe (`flex flex-wrap gap-x-2`), para que en el celular no se salga de la pantalla (ajuste de la revisión final).
 - El texto de ayuda del campo pasa a "Nombre, teléfono, email, NIT, # orden, # caso...".
 - Nada más cambia:
   - Al tocar un resultado se abre el cliente con `abrirProspecto`, como hoy.
@@ -59,11 +66,14 @@ No se agrega índice: con "que lo contenga" (`LIKE '%…%'`) un índice no ayuda
 - Con "42662" corren dos consultas de prospectos.
   - La de orden lleva el `where` del alcance que devuelve `buildScopeWhere(scope)` más `prosp_orden_servicio LIKE '%42662%'`.
   - Lleva los `include` de persona, estado y asesor, el `order` por largo y luego `prosp_id` descendente, y el `limit`.
-- Los encontrados por orden van primero.
+- La orden exacta va primero, luego nombre y teléfono, y al final las órdenes parciales.
+- Las órdenes parciales no tapan a los encontrados por teléfono.
+- La orden exacta se reconoce sin distinguir mayúsculas.
 - Un prospecto que sale en las dos consultas aparece una sola vez.
 - El total no pasa de `limit`.
 - No consulta por orden cuando:
-  - `q` tiene un espacio por dentro, como "Ana Ruiz";
+  - `q` no tiene dígitos, como "Ana";
+  - `q` tiene un espacio por dentro, como "426 62";
   - `q` tiene más de 20 caracteres.
 - Con espacios alrededor (" 42662 "), busca "42662".
 - Con `q` de menos de 2 caracteres responde vacío sin consultar, como hoy.
@@ -71,7 +81,7 @@ No se agrega índice: con "que lo contenga" (`LIKE '%…%'`) un índice no ayuda
 
 **GenFlow:** archivo nuevo `src/components/crm/__tests__/BusquedaGlobalModal.spec.js`. Simula `buscadorApi` y usa temporizadores falsos para la espera de 300 ms. Casos:
 - Un prospecto con número muestra "· Orden 42662" en su línea.
-- Uno sin número no muestra el `span`.
+- Uno sin número (null o vacío) no muestra el `span`.
 - El texto de ayuda incluye "# orden".
 - Tocar un resultado emite `close` y abre el cliente.
 
