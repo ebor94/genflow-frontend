@@ -6,15 +6,18 @@ vi.mock('@/api/salasApi', () => ({ salasApi: { atender: vi.fn() } }));
 
 import { salasApi } from '@/api/salasApi';
 import AtenderContratanteModal from '@/components/salas/AtenderContratanteModal.vue';
+import { useToastStore } from '@/stores/useToastStore';
 
 const H = (extra = {}) => ({
   id: 55, sala_nombre: 'Sala 3', sede_nombre: 'Sede Norte', nombre_ser_querido: 'Luis Pérez',
   contratante_nombre: 'MARTA GOMEZ', contratante_telefono: '3001234567', ...extra
 });
+const CONTRATANTE = { nombre: 'JUAN RUIZ PEREZ', telefono: '3109876543' };
+const SERVICIO = (extra = {}) => ({ ser_querido: 'PEREZ GOMEZ LUIS', contratante: CONTRATANTE, ...extra });
 
-function factory(homenaje) {
+function factory(homenaje, servicio = null) {
   return mount(AtenderContratanteModal, {
-    props: { open: true, homenaje },
+    props: { open: true, homenaje, servicio },
     global: { plugins: [createTestingPinia({ createSpy: vi.fn })], stubs: { teleport: true } }
   });
 }
@@ -62,5 +65,50 @@ describe('AtenderContratanteModal', () => {
     const w = factory(H());
     await confirmar(w);
     expect(w.emitted('cerrado')).toHaveLength(1);
+  });
+
+  it('con contratante en el ERP lo muestra como Contratante, con el ser querido del ERP y sin nota', async () => {
+    const w = factory(H(), SERVICIO());
+    const persona = w.find('[data-testid="persona-a-atender"]');
+    expect(persona.text()).toContain('Contratante');
+    expect(persona.text()).toContain('JUAN RUIZ PEREZ');
+    expect(persona.text()).toContain('3109876543');
+    expect(w.text()).not.toContain('MARTA GOMEZ');
+    expect(w.text()).toContain('Homenaje de PEREZ GOMEZ LUIS');
+    expect(w.find('[data-testid="nota-solicitante"]').exists()).toBe(false);
+    expect(w.find('[data-testid="campos-contratante"]').exists()).toBe(false);
+  });
+
+  it('sin contratante en el ERP muestra al solicitante con la nota', async () => {
+    const w = factory(H(), SERVICIO({ contratante: null }));
+    const persona = w.find('[data-testid="persona-a-atender"]');
+    expect(persona.text()).toContain('Solicitante');
+    expect(persona.text()).toContain('MARTA GOMEZ');
+    expect(w.find('[data-testid="nota-solicitante"]').text()).toBe('Sin contratante en el ERP: se atiende al solicitante.');
+  });
+
+  it('contratante del ERP sin teléfono: pide los datos con su nombre, sin el teléfono del solicitante', async () => {
+    salasApi.atender.mockResolvedValue({ success: true, data: { prosp_id: 905, es_mio: true } });
+    const w = factory(H(), SERVICIO({ contratante: { nombre: 'JUAN RUIZ PEREZ', telefono: null } }));
+    const campos = w.find('[data-testid="campos-contratante"]');
+    expect(campos.exists()).toBe(true);
+    expect(campos.text()).toContain('Completa los datos del contratante para crear el cliente.');
+    expect(campos.text()).toContain('Nombre del contratante');
+    const [nombre, telefono] = w.findAll('[data-testid="campos-contratante"] input');
+    expect(nombre.element.value).toBe('JUAN RUIZ PEREZ');
+    expect(telefono.element.value).toBe('');
+    await telefono.setValue('312 555 0101');
+    await confirmar(w);
+    expect(salasApi.atender).toHaveBeenCalledWith(55, { nombre: 'JUAN RUIZ PEREZ', telefono: '312 555 0101' });
+  });
+
+  it('al pedir los datos del solicitante, los textos dicen solicitante', async () => {
+    const w = factory(H({ contratante_telefono: '' }));
+    const campos = w.find('[data-testid="campos-contratante"]');
+    expect(campos.text()).toContain('Completa los datos del solicitante para crear el cliente.');
+    expect(campos.text()).toContain('Nombre del solicitante');
+    await confirmar(w);
+    expect(salasApi.atender).not.toHaveBeenCalled();
+    expect(useToastStore().warning).toHaveBeenCalledWith('Escribe el nombre y el teléfono del solicitante');
   });
 });

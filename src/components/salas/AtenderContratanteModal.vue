@@ -1,7 +1,10 @@
 <script setup>
 /**
- * AtenderContratanteModal.vue — confirma la atención del contratante de un homenaje en sala.
- * Props: open, homenaje (item de GET /sv/salas/homenajes)
+ * AtenderContratanteModal.vue — confirma la atención de un homenaje en sala: se
+ * atiende al contratante del ERP o, sin él, al solicitante de H360, con la misma
+ * regla del backend (utils/personasSala, spec 2026-12-09).
+ * Props: open, homenaje (item de GET /sv/salas/homenajes), servicio (sus datos del
+ *        ERP, item de GET /sv/salas/homenajes/servicios)
  * Emit: close, atendido (respuesta de POST …/atender), cerrado (el homenaje ya no está en curso)
  * La validez del teléfono la decide el backend; si responde 422, se piden los datos.
  */
@@ -9,6 +12,7 @@ import { ref, computed, watch } from 'vue';
 import { salasApi } from '@/api/salasApi';
 import { useToastStore } from '@/stores/useToastStore';
 import { useApiError } from '@/composables/useApiError';
+import { personasSala } from '@/utils/personasSala';
 
 import BaseModal from '@/components/ui/BaseModal.vue';
 import BaseInput from '@/components/ui/BaseInput.vue';
@@ -16,7 +20,8 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 
 const props = defineProps({
   open: { type: Boolean, required: true },
-  homenaje: { type: Object, default: null }
+  homenaje: { type: Object, default: null },
+  servicio: { type: Object, default: null }
 });
 const emit = defineEmits(['close', 'atendido', 'cerrado']);
 
@@ -31,19 +36,22 @@ const telefono = ref('');
 const pedirDatos = ref(false);
 const guardando = ref(false);
 
-const faltanDatos = computed(() => !props.homenaje?.contratante_nombre || !props.homenaje?.contratante_telefono);
+const personas = computed(() => personasSala(props.homenaje, props.servicio));
+const aAtender = computed(() => personas.value.aAtender);
+const rol = computed(() => (aAtender.value.origen === 'ERP' ? 'contratante' : 'solicitante'));
+const faltanDatos = computed(() => !aAtender.value.nombre || !aAtender.value.telefono);
 const mostrarCampos = computed(() => faltanDatos.value || pedirDatos.value);
 
 watch(() => props.open, (abierto) => {
   if (!abierto) return;
-  nombre.value = props.homenaje?.contratante_nombre || '';
-  telefono.value = props.homenaje?.contratante_telefono || '';
+  nombre.value = aAtender.value.nombre || '';
+  telefono.value = aAtender.value.telefono || '';
   pedirDatos.value = false;
 }, { immediate: true });
 
 async function confirmar() {
   if (mostrarCampos.value && (!nombre.value.trim() || !telefono.value.trim())) {
-    toast.warning('Escribe el nombre y el teléfono del contratante');
+    toast.warning(`Escribe el nombre y el teléfono del ${rol.value}`);
     return;
   }
   guardando.value = true;
@@ -72,17 +80,20 @@ async function confirmar() {
   <BaseModal :open="open" title="Atender contratante" max-width="max-w-md" @close="emit('close')">
     <div v-if="homenaje" class="space-y-3">
       <div class="text-xs text-text3">{{ homenaje.sala_nombre }} · {{ homenaje.sede_nombre }}</div>
-      <div class="text-sm">Homenaje de <strong>{{ homenaje.nombre_ser_querido || '—' }}</strong></div>
+      <div class="text-sm">Homenaje de <strong>{{ personas.serQuerido || '—' }}</strong></div>
 
-      <div class="sv-card p-3">
-        <div class="text-xs text-text3">Contratante</div>
-        <div class="font-semibold text-text1">{{ homenaje.contratante_nombre || 'Sin nombre registrado' }}</div>
-        <div class="text-sm text-text2">{{ homenaje.contratante_telefono || 'Sin teléfono registrado' }}</div>
+      <div data-testid="persona-a-atender" class="sv-card p-3">
+        <div class="text-xs text-text3">{{ rol === 'contratante' ? 'Contratante' : 'Solicitante' }}</div>
+        <div class="font-semibold text-text1">{{ aAtender.nombre || 'Sin nombre registrado' }}</div>
+        <div class="text-sm text-text2">{{ aAtender.telefono || 'Sin teléfono registrado' }}</div>
       </div>
+      <p v-if="aAtender.origen === 'H360'" data-testid="nota-solicitante" class="text-xs text-text3">
+        Sin contratante en el ERP: se atiende al solicitante.
+      </p>
 
       <div v-if="mostrarCampos" data-testid="campos-contratante" class="space-y-3">
-        <p class="text-xs text-warning">Completa los datos del contratante para crear el cliente.</p>
-        <BaseInput v-model="nombre" label="Nombre del contratante" required />
+        <p class="text-xs text-warning">Completa los datos del {{ rol }} para crear el cliente.</p>
+        <BaseInput v-model="nombre" :label="`Nombre del ${rol}`" required />
         <BaseInput v-model="telefono" label="Teléfono" type="tel" required />
       </div>
     </div>
