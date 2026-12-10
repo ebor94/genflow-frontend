@@ -7,6 +7,9 @@
  *        ERP, item de GET /sv/salas/homenajes/servicios)
  * Emit: close, atendido (respuesta de POST …/atender), cerrado (el homenaje ya no está en curso)
  * La validez del teléfono la decide el backend; si responde 422, se piden los datos.
+ * Al escribir datos se manda también el origen ('ERP' | 'H360') de la persona mostrada:
+ * lo escrito solo completa a esa persona. Si el backend responde PERSONA_CAMBIO (el ERP
+ * contestó distinto), se emite cerrado para recargar la pantalla.
  */
 import { ref, computed, watch } from 'vue';
 import { salasApi } from '@/api/salasApi';
@@ -29,7 +32,9 @@ const toast = useToastStore();
 const { notify, extract } = useApiError();
 
 const CODIGOS_DATOS = ['NOMBRE_REQUERIDO', 'TELEFONO_REQUERIDO'];
-const CODIGOS_CERRADO = ['HOMENAJE_CERRADO', 'HOMENAJE_NO_ENCONTRADO'];
+// PERSONA_CAMBIO: el ERP contestó distinto de lo que muestra la pantalla; se cierra y se
+// recarga para ver a quién se atiende.
+const CODIGOS_CERRADO = ['HOMENAJE_CERRADO', 'HOMENAJE_NO_ENCONTRADO', 'PERSONA_CAMBIO'];
 
 const nombre = ref('');
 const telefono = ref('');
@@ -56,7 +61,9 @@ async function confirmar() {
   }
   guardando.value = true;
   try {
-    const datos = mostrarCampos.value ? { nombre: nombre.value.trim(), telefono: telefono.value.trim() } : {};
+    const datos = mostrarCampos.value
+      ? { nombre: nombre.value.trim(), telefono: telefono.value.trim(), origen: aAtender.value.origen }
+      : {};
     const r = await salasApi.atender(props.homenaje.id, datos);
     emit('atendido', r.data);
   } catch (e) {

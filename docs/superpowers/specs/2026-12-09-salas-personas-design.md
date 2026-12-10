@@ -61,7 +61,8 @@ Hoy, del ERP, la pantalla solo lee el tipo de servicio, el convenio, la exequia,
    - `telefono = primerTelefonoValido(persona.telefono) || primerTelefonoValido(body.telefono)`.
    - `nombre = formatearNombre(persona.nombre) || formatearNombre(body.nombre)`.
    - Los mismos errores 422 (`TELEFONO_REQUERIDO`, `NOMBRE_REQUERIDO`) con los mismos mensajes.
-5. **Log:** el `[SALA_ATENDER]` de éxito agrega `origen=ERP` u `origen=H360`. No lleva nombres ni teléfonos.
+5. **Verificación de origen:** si el cuerpo trae datos escritos (`nombre` o `telefono` no vacíos) y `origen` (`'ERP'` | `'H360'`) distinto del calculado, responde 409 `PERSONA_CAMBIO` antes de usar el cuerpo. Sin datos o sin `origen`, no se verifica. Los mensajes 422 nombran el rol (`contratante` o `solicitante`).
+6. **Log:** el `[SALA_ATENDER]` de éxito agrega `origen=ERP` u `origen=H360`. No lleva nombres ni teléfonos.
 
 Los campos `contratante_nombre` y `contratante_telefono` de la lista de homenajes conservan su nombre, porque los usan varias pantallas y pruebas. Desde este cambio se muestran como solicitante. Un comentario en la consulta de `homenajesSala.repo.js` lo aclara.
 
@@ -131,6 +132,7 @@ Los campos `contratante_nombre` y `contratante_telefono` de la lista de homenaje
 - **Homenaje sin contrato:** se comporta como si no hubiera datos del ERP. Al atender no se consulta el ERP.
 - **Contratante del ERP sin teléfono válido:** el backend responde 422 y la ventana pide los datos con el nombre del contratante ya escrito. No se usa el teléfono del solicitante.
 - **Homenaje ya vinculado:** atender no lee el ERP.
+- **La pantalla mostró a una persona y, al atender, el ERP contesta otra** (falló al cargar o al atender). Si la asesora escribió datos para completar, el backend responde 409 `PERSONA_CAMBIO` y la pantalla se cierra y se recarga: lo escrito solo completa a la persona que se mostró. Sin datos escritos se atiende a quien diga el ERP en ese momento, como antes. GenFlow manda `origen` con los datos; un GenFlow viejo que no lo manda sigue como hoy.
 - **Formato del ser querido del ERP:** sale como está guardado (apellidos y luego nombres, normalmente en mayúsculas), con los espacios colapsados. Mientras cargan los datos del ERP, el título muestra el nombre de H360 y cambia cuando llegan.
 
 ## 6. Pruebas

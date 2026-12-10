@@ -49,7 +49,7 @@ describe('AtenderContratanteModal', () => {
     const [, telefono] = w.findAll('[data-testid="campos-contratante"] input');
     await telefono.setValue('312 555 0101');
     await confirmar(w);
-    expect(salasApi.atender).toHaveBeenCalledWith(55, { nombre: 'MARTA GOMEZ', telefono: '312 555 0101' });
+    expect(salasApi.atender).toHaveBeenCalledWith(55, { nombre: 'MARTA GOMEZ', telefono: '312 555 0101', origen: 'H360' });
   });
 
   it('si el backend responde TELEFONO_REQUERIDO muestra los campos', async () => {
@@ -64,6 +64,14 @@ describe('AtenderContratanteModal', () => {
     salasApi.atender.mockRejectedValue({ response: { data: { error: 'HOMENAJE_CERRADO', message: 'Este homenaje ya finalizó' } } });
     const w = factory(H());
     await confirmar(w);
+    expect(w.emitted('cerrado')).toHaveLength(1);
+  });
+
+  it('si el ERP contestó distinto de lo que mostraba la pantalla (PERSONA_CAMBIO) avisa y emite cerrado', async () => {
+    salasApi.atender.mockRejectedValue({ response: { data: { error: 'PERSONA_CAMBIO', message: 'Cambió la persona a atender; vuelve a abrir la sala' } } });
+    const w = factory(H());
+    await confirmar(w);
+    expect(useToastStore().warning).toHaveBeenCalledWith('Cambió la persona a atender; vuelve a abrir la sala');
     expect(w.emitted('cerrado')).toHaveLength(1);
   });
 
@@ -99,7 +107,7 @@ describe('AtenderContratanteModal', () => {
     expect(telefono.element.value).toBe('');
     await telefono.setValue('312 555 0101');
     await confirmar(w);
-    expect(salasApi.atender).toHaveBeenCalledWith(55, { nombre: 'JUAN RUIZ PEREZ', telefono: '312 555 0101' });
+    expect(salasApi.atender).toHaveBeenCalledWith(55, { nombre: 'JUAN RUIZ PEREZ', telefono: '312 555 0101', origen: 'ERP' });
   });
 
   it('al pedir los datos del solicitante, los textos dicen solicitante', async () => {
