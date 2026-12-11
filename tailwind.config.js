@@ -58,6 +58,12 @@ export default {
           emp:    '#1d4ed8',   // azul (B2B / empresariales)
           pap:    '#15803d',   // verde campo (PAP — secondary-700)
           svc:    '#0f766e'    // teal-700 (servicio al cliente / call center)
+        },
+
+        // Series de las gráficas del reporte de ventas (validadas para daltonismo y contraste)
+        grafica: {
+          meta:  '#00875c',    // suma a la meta (verde de la marca)
+          fuera: '#257de0'     // no suma a la meta
         }
       },
       fontFamily: {
