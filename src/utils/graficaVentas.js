@@ -3,7 +3,7 @@
  * Solo sirven a la pantalla: el Excel no los usa, así que no tienen copia en el servidor.
  * Las fechas son días de calendario AAAA-MM-DD, sin horas ni zona horaria.
  */
-import { dayjs } from '@/utils/format';
+import { dayjs, fmtCOP } from '@/utils/format';
 import { valoresDe, nombreMes } from '@/utils/reporteVentas';
 
 const DIA_MS = 86400000;
@@ -83,4 +83,75 @@ export function serieTiempo(ventas, desde, hasta) {
     p.total += x.total;
   }
   return { escala, periodos };
+}
+
+const OTROS = {
+  fuente: 'Otras fuentes',
+  asesor: 'Otros asesores',
+  grupo: 'Otros grupos',
+  punto: 'Otros puntos',
+  categoria: 'Otras categorías',
+  producto: 'Otros productos',
+  canal: 'Otros canales',
+  origen: 'Otros orígenes'
+};
+const COLADOR = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+
+/**
+ * Barras de la agrupación a partir de las filas de `resumen`: { barras, otros }.
+ * Por mes van de enero a diciembre, todas y sin filtrar. Por lo demás, total de mayor a menor
+ * y, en empate, por nombre; las filas "Sin …" compiten por su total. Con más de tope + 1 grupos
+ * salen los `tope` primeros y `otros` suma el resto: { nombre, grupos, cantidad, meta,
+ * fuera_meta, total, porcentaje }, con porcentaje entero sobre el total general (null si es 0).
+ */
+export function barrasDe(filas, agruparPor, tope = 10) {
+  if (agruparPor === 'mes') {
+    const barras = [...filas].sort((a, b) => (a.clave < b.clave ? -1 : a.clave > b.clave ? 1 : 0));
+    return { barras: barras.map((f) => ({ ...f, filtrable: false })), otros: null };
+  }
+  const orden = [...filas]
+    .sort((a, b) => b.total - a.total || COLADOR.compare(a.nombre, b.nombre))
+    .map((f) => ({ ...f, filtrable: true }));
+  if (orden.length <= tope + 1) return { barras: orden, otros: null };
+  const resto = orden.slice(tope);
+  const suma = (k) => resto.reduce((s, f) => s + f[k], 0);
+  const general = filas.reduce((s, f) => s + f.total, 0);
+  const total = suma('total');
+  return {
+    barras: orden.slice(0, tope),
+    otros: {
+      nombre: `${OTROS[agruparPor]} (${resto.length})`,
+      grupos: resto.length,
+      cantidad: suma('cantidad'),
+      meta: suma('meta'),
+      fuera_meta: suma('fuera_meta'),
+      total,
+      porcentaje: general ? Math.round((total / general) * 100) : null
+    }
+  };
+}
+
+/**
+ * Marcas del eje vertical: { tope, marcas }. El paso es el menor de la forma {1; 2; 2,5; 5} × 10^k
+ * (k ≥ 0) tal que dos pasos alcancen el máximo; las marcas son 0, un paso y el tope (dos pasos).
+ */
+export function marcasEje(max) {
+  if (!(max > 0)) return { tope: 0, marcas: [0] };
+  for (let base = 1; ; base *= 10) {
+    for (const m of [1, 2, 2.5, 5]) {
+      const paso = m * base;
+      if (2 * paso >= max) return { tope: 2 * paso, marcas: [0, paso, 2 * paso] };
+    }
+  }
+}
+
+const PREFIJO = fmtCOP(0).slice(0, -1); // "$ " tal como lo escribe fmtCOP
+const UN_DECIMAL = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
+
+/** Pesos abreviados: "$ 500", "$ 850 mil", "$ 1,2 M". La unidad se elige después de redondear. */
+export function pesosCortos(n) {
+  if (n < 1000) return fmtCOP(n);
+  const miles = Math.round(n / 1000);
+  if (miles < 1000) return `${PREFIJO}${miles} mil`;
+  return `${PREFIJO}${UN_DECIMAL.format(Math.round(n / 100000) / 10)} M`;
 }
