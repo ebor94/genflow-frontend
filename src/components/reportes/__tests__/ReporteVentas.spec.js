@@ -108,6 +108,14 @@ describe('ReporteVentas', () => {
     expect(v2.find('[data-testid="origen"]').text()).toContain('Base noviembre');
   });
 
+  it('una venta sin canal muestra Sin canal en la tabla y en la tarjeta', async () => {
+    reportesApi.prenecVentas.mockResolvedValue(RESP([V(4, { canal: null })]));
+    const w = factory();
+    await flushPromises();
+    expect(w.find('[data-testid="fila-venta-4"] [data-testid="canal"]').text()).toBe('Sin canal');
+    expect(w.find('[data-testid="tarjeta-venta-4"]').text()).toContain('Canal: Sin canal');
+  });
+
   it('agrupar por categoría cuenta unidades; un clic en el nombre ordena y cambiar de agrupación vuelve al orden por omisión', async () => {
     reportesApi.prenecVentas.mockResolvedValue(RESP(TRES));
     const w = factory();

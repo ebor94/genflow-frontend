@@ -253,7 +253,7 @@ async function descargar() {
               <td class="px-3 py-2">{{ v.grupo.nombre }}</td>
               <td class="px-3 py-2" data-testid="fuente">{{ v.fuente?.nombre || 'Sin fuente' }}</td>
               <td class="px-3 py-2">{{ v.punto?.nombre || 'Sin punto' }}</td>
-              <td class="px-3 py-2" data-testid="canal">{{ v.canal ? etiquetaCanal(v.canal) : '—' }}</td>
+              <td class="px-3 py-2" data-testid="canal">{{ v.canal ? etiquetaCanal(v.canal) : 'Sin canal' }}</td>
               <td class="px-3 py-2" data-testid="origen">
                 {{ etiquetaOrigen(v.origen.tipo) }}
                 <div v-if="v.origen.lista_nombre" class="text-xs text-text3">{{ v.origen.lista_nombre }}</div>
@@ -282,7 +282,7 @@ async function descargar() {
           </div>
           <div class="text-text2"><span class="text-text3">Asesor: </span>{{ v.asesor.nombre }} · {{ v.grupo.nombre }}</div>
           <div class="text-text2"><span class="text-text3">Fuente: </span>{{ v.fuente?.nombre || 'Sin fuente' }} · {{ v.punto?.nombre || 'Sin punto' }}</div>
-          <div class="text-text2"><span class="text-text3">Canal: </span>{{ v.canal ? etiquetaCanal(v.canal) : '—' }} · {{ etiquetaOrigen(v.origen.tipo) }}<template v-if="v.origen.lista_nombre"> ({{ v.origen.lista_nombre }})</template></div>
+          <div class="text-text2"><span class="text-text3">Canal: </span>{{ v.canal ? etiquetaCanal(v.canal) : 'Sin canal' }} · {{ etiquetaOrigen(v.origen.tipo) }}<template v-if="v.origen.lista_nombre"> ({{ v.origen.lista_nombre }})</template></div>
           <div class="text-text2"><span class="text-text3">Productos: </span>{{ textoProductos(v.items) }}</div>
           <div class="text-text2">
             <span class="text-text3">Suma a la meta: </span>{{ fmtCOP(valoresDe(v.items).meta) }}
