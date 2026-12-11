@@ -34,6 +34,8 @@ watch(periodos, () => {
 /** Altura en % del alto de la gráfica. */
 const alto = (valor) => (eje.value.tope ? (valor / eje.value.tope) * 100 : 0);
 const conFecha = (i) => i % cada.value === 0;
+/** En pantallas angostas solo se ven la 1.ª, la 3.ª y la 5.ª fecha: la 2.ª y la 4.ª (orden impar) se ocultan. */
+const soloAncho = (i) => (i / cada.value) % 2 === 1;
 const ventasTexto = (n) => (n === 1 ? '1 venta' : `${fmtNumero(n)} ventas`);
 
 const cuadrito = computed(() => (activo.value === null ? null : periodos.value[activo.value]));
@@ -77,7 +79,7 @@ function teclas(e) {
 <template>
   <div class="rounded-sv border border-text3/15 bg-white p-3" data-testid="grafica-tiempo">
     <div class="mb-1 flex items-center justify-between gap-2">
-      <h3 class="text-sm font-semibold text-text1" data-testid="grafica-tiempo-titulo">{{ titulo }}</h3>
+      <h2 class="text-sm font-semibold text-text1" data-testid="grafica-tiempo-titulo">{{ titulo }}</h2>
       <button type="button" data-testid="btn-ver-tabla" :aria-expanded="String(verTabla)"
               class="rounded-sm text-xs font-semibold text-gold hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
               @click="verTabla = !verTabla">{{ verTabla ? 'Ocultar tabla' : 'Ver tabla' }}</button>
@@ -119,7 +121,7 @@ function teclas(e) {
         <div class="mt-1 flex h-4 gap-0.5 text-[11px] text-text3 sm:gap-1" aria-hidden="true">
           <div v-for="(p, i) in periodos" :key="p.clave" class="relative min-w-0 flex-1">
             <span v-if="conFecha(i)" data-testid="fecha-eje" class="absolute top-0 whitespace-nowrap"
-                  :class="i > periodos.length * 0.8 ? 'right-0' : 'left-0'">{{ p.eje }}</span>
+                  :class="[i > periodos.length * 0.8 ? 'right-0' : 'left-0', soloAncho(i) ? 'hidden sm:block' : '']">{{ p.eje }}</span>
           </div>
         </div>
       </div>

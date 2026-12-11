@@ -71,6 +71,18 @@ describe('GraficaVentasGrupos', () => {
     expect(m.find('[data-testid="nota-clic"]').exists()).toBe(false);
   });
 
+  it('Escape en una fila quita el cuadrito', async () => {
+    const w = montar({ otros: OTROS });
+    await w.find('[data-testid="barra-sin_dato"]').trigger('focus');
+    expect(cuadrito(w).exists()).toBe(true);
+    await w.find('[data-testid="barra-sin_dato"]').trigger('keydown', { key: 'Escape' });
+    expect(cuadrito(w).exists()).toBe(false);
+  });
+
+  it('el título de la gráfica es un h2', () => {
+    expect(montar().find('[data-testid="grafica-grupos-titulo"]').element.tagName).toBe('H2');
+  });
+
   it('el cuadrito sale con el mouse y con el foco: cifras, ventas o unidades y el porcentaje', async () => {
     const w = montar({ otros: OTROS });
     await w.find('[data-testid="barra-7"]').trigger('mouseenter');

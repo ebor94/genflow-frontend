@@ -104,6 +104,21 @@ describe('GraficaVentasTiempo', () => {
     expect(montar().findAll('[data-testid="fecha-eje"]').map((f) => f.text())).toEqual(['eje a', 'eje b', 'eje c']);
   });
 
+  it('en pantallas angostas solo se ven la 1.ª, la 3.ª y la 5.ª fecha (la 2.ª y la 4.ª llevan hidden sm:block)', () => {
+    const doce = Array.from({ length: 12 }, (_, i) => P(`p${i}`, 1, 0));
+    const w = montar({ escala: 'mes', periodos: doce });
+    const fecha = (t) => w.findAll('[data-testid="fecha-eje"]').find((f) => f.text() === t);
+    for (const t of ['eje p3', 'eje p9']) {
+      expect(fecha(t).classes()).toContain('hidden');
+      expect(fecha(t).classes()).toContain('sm:block');
+    }
+    for (const t of ['eje p0', 'eje p6']) expect(fecha(t).classes()).not.toContain('hidden');
+  });
+
+  it('el título de la gráfica es un h2', () => {
+    expect(montar().find('[data-testid="grafica-tiempo-titulo"]').element.tagName).toBe('H2');
+  });
+
   it('Ver tabla muestra los periodos con sus cifras y Ocultar tabla la quita', async () => {
     const w = montar();
     expect(w.find('[data-testid="tabla-tiempo"]').exists()).toBe(false);

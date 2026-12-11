@@ -52,7 +52,7 @@ function elegir(f) {
 
 <template>
   <div class="rounded-sv border border-text3/15 bg-white p-3" data-testid="grafica-grupos">
-    <h3 class="mb-1 text-sm font-semibold text-text1" data-testid="grafica-grupos-titulo">Por {{ etiqueta.toLowerCase() }}</h3>
+    <h2 class="mb-1 text-sm font-semibold text-text1" data-testid="grafica-grupos-titulo">Por {{ etiqueta.toLowerCase() }}</h2>
     <LeyendaMeta class="mb-2" />
     <ul class="space-y-0.5">
       <li v-for="f in filas" :key="f.clave" class="relative">
@@ -62,7 +62,7 @@ function elegir(f) {
                    class="grid w-full grid-cols-[minmax(0,8rem)_minmax(0,1fr)_4.5rem] items-center gap-2 rounded-sm px-1 py-1 text-left text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                    :class="f.filtrable ? 'cursor-pointer hover:bg-text3/5' : ''"
                    @click="elegir(f)" @mouseenter="activa = f.clave" @mouseleave="activa = null"
-                   @focus="activa = f.clave" @blur="activa = null">
+                   @focus="activa = f.clave" @blur="activa = null" @keydown.esc="activa = null">
           <span class="truncate" :class="f.clave === CLAVE_OTROS ? 'text-text2' : 'text-text1'" data-testid="nombre-barra">{{ f.nombre }}</span>
           <span class="flex h-3 min-w-0">
             <span v-if="f.meta > 0" data-testid="tramo-meta" class="h-full rounded-l bg-grafica-meta"
