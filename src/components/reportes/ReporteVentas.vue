@@ -4,6 +4,8 @@
  * por la agrupación elegida y detalle venta por venta. Un solo pedido por rango; filtros,
  * agrupación, orden, totales y páginas se hacen aquí (utils/reporteVentas). El Excel lleva las
  * ventas filtradas en el orden del detalle, con la agrupación y el orden del resumen.
+ * Dos gráficas (spec 2026-12-11-graficas-ventas) siguen los filtros: ventas en el tiempo y barras
+ * de la agrupación; el clic en una barra pone el filtro de esa agrupación.
  */
 import { ref, reactive, computed, watch } from 'vue';
 import { reportesApi } from '@/api/reportesApi';
@@ -21,6 +23,9 @@ import {
 import BaseSelect from '@/components/ui/BaseSelect.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import GestionesClienteModal from '@/components/reportes/GestionesClienteModal.vue';
+import GraficaVentasTiempo from '@/components/reportes/GraficaVentasTiempo.vue';
+import GraficaVentasGrupos from '@/components/reportes/GraficaVentasGrupos.vue';
+import { serieTiempo, barrasDe } from '@/utils/graficaVentas';
 
 const props = defineProps({
   desde: { type: String, required: true },
@@ -80,10 +85,14 @@ const selects = computed(() => FILTROS.map((f) => ({
 })));
 const filtradas = computed(() => filtrar(ventas.value, filtros));
 const t = computed(() => totales(filtradas.value));
+const filasSinOrden = computed(() => resumen(filtradas.value, agruparPor.value));
 const filasResumen = computed(() => ordenarResumen(
-  resumen(filtradas.value, agruparPor.value), ordenResumen.value.columna, ordenResumen.value.sentido, agruparPor.value
+  filasSinOrden.value, ordenResumen.value.columna, ordenResumen.value.sentido, agruparPor.value
 ));
 const total = computed(() => filaTotal(filtradas.value, agruparPor.value));
+// Gráficas: los periodos salen del rango que devolvió el servidor; las barras, de las filas del resumen.
+const serie = computed(() => serieTiempo(filtradas.value, datos.value.desde, datos.value.hasta));
+const barras = computed(() => barrasDe(filasSinOrden.value, agruparPor.value));
 const ordenadas = computed(() => ordenarDetalle(filtradas.value, columna.value, sentido.value));
 const mostradas = computed(() => ordenadas.value.slice(0, visibles.value));
 const etiquetaGrupo = computed(() => AGRUPACIONES.find((a) => a.value === agruparPor.value).label);
@@ -105,6 +114,11 @@ const pct = (p) => (p === null ? '—' : `${p}%`);
 
 // Cambiar un filtro, el orden o el rango vuelve a las primeras 50 ventas.
 watch([() => JSON.stringify(filtros), columna, sentido, datos], () => { visibles.value = PAGINA; });
+
+// Clic en una barra de la gráfica: pone el filtro de la agrupación con la clave de esa barra.
+function filtrarPorGrupo(clave) {
+  filtros[agruparPor.value] = clave;
+}
 
 // Detalle: un clic ordena de la A a la Z (o de menor a mayor); otro clic invierte.
 function ordenarPor(id) {
@@ -183,6 +197,12 @@ async function descargar() {
     <p v-else-if="datos && !filtradas.length" data-testid="ventas-sin-coincidencias" class="text-sm text-text3">Ninguna venta coincide con los filtros</p>
 
     <template v-if="filtradas.length">
+      <div class="grid gap-4 lg:grid-cols-2 mb-6" data-testid="ventas-graficas">
+        <GraficaVentasTiempo :serie="serie" />
+        <GraficaVentasGrupos :barras="barras.barras" :otros="barras.otros" :agrupar-por="agruparPor"
+                             @filtrar="filtrarPorGrupo" />
+      </div>
+
       <h2 class="text-sm font-semibold text-text2 mb-2">Resumen</h2>
       <div class="overflow-x-auto rounded-sv border border-text3/15 bg-white mb-6">
         <table data-testid="ventas-resumen" class="w-full min-w-[44rem] text-sm">

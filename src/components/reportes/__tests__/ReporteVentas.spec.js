@@ -334,3 +334,58 @@ describe('ReporteVentas', () => {
     });
   });
 });
+
+describe('ReporteVentas — gráficas', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    gestionesApi.historial.mockResolvedValue({ data: { items: [], hasMore: false } });
+  });
+
+  const columnas = (w) => w.findAll('[data-testid="grafica-tiempo"] [data-testid^="columna-"]');
+  const conTramos = (w) => columnas(w)
+    .filter((c) => c.find('[data-testid^="tramo-"]').exists())
+    .map((c) => c.attributes('data-testid'));
+  const barras = (w) => w.findAll('[data-testid="nombre-barra"]').map((n) => n.text());
+
+  it('con ventas muestra las dos gráficas sobre el resumen; sin ventas, ninguna', async () => {
+    reportesApi.prenecVentas.mockResolvedValue(RESP(TRES));
+    const w = factory();
+    await flushPromises();
+    expect(w.find('[data-testid="grafica-tiempo-titulo"]').text()).toBe('Ventas por día');
+    expect(columnas(w)).toHaveLength(10); // del 1 al 10 de diciembre
+    expect(w.find('[data-testid="grafica-grupos-titulo"]').text()).toBe('Por fuente');
+    // De mayor a menor total, con "Sin fuente" en su lugar (en la tabla va al final).
+    expect(barras(w)).toEqual(['Sin fuente', 'Referido', 'Telemercadeo']);
+
+    reportesApi.prenecVentas.mockResolvedValue(RESP([]));
+    const v = factory();
+    await flushPromises();
+    expect(v.find('[data-testid="ventas-graficas"]').exists()).toBe(false);
+  });
+
+  it('clic en una barra pone el filtro de la agrupación y recalcula todo', async () => {
+    reportesApi.prenecVentas.mockResolvedValue(RESP(TRES));
+    const w = factory();
+    await flushPromises();
+    await w.find('[data-testid="barra-7"]').trigger('click');
+    expect(w.find('[data-testid="filtro-fuente"] select').element.value).toBe('7');
+    expect(kpi(w, 'ventas')).toBe('1');
+    expect(kpi(w, 'total')).toBe(fmtCOP(1200000));
+    expect(vistas(w)).toEqual([3]);
+    expect(barras(w)).toEqual(['Referido']);
+    expect(conTramos(w)).toEqual(['columna-2026-12-03']);
+  });
+
+  it('cambiar un filtro o la agrupación cambia las gráficas', async () => {
+    reportesApi.prenecVentas.mockResolvedValue(RESP(TRES));
+    const w = factory();
+    await flushPromises();
+    // La venta del 28 de noviembre está fuera del rango pedido: no cae en ninguna columna.
+    expect(conTramos(w)).toEqual(['columna-2026-12-02', 'columna-2026-12-03']);
+    await elegir(w, 'filtro-fuente', '8');
+    expect(conTramos(w)).toEqual(['columna-2026-12-02']);
+    await elegir(w, 'agrupar-por', 'canal');
+    expect(w.find('[data-testid="grafica-grupos-titulo"]').text()).toBe('Por canal');
+    expect(barras(w)).toEqual(['Llamada']);
+  });
+});
