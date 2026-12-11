@@ -69,7 +69,7 @@ Una pestaña nueva, **Ventas**, en Reportes de Prenecesidad (`/prenec/reportes`,
 
 ### Etiquetas
 
-- Canal: llamada → "Llamada", whatsapp → "WhatsApp", presencial → "Presencial", correo → "Correo", visita_sala → "Visita en sala". Un canal desconocido se muestra con su código.
+- Canal: llamada → "Llamada", whatsapp → "WhatsApp", presencial → "Presencial", correo → "Correo", visita_sala → "Visita en sala". Un canal desconocido se muestra con su código. Una venta sin canal sale como "Sin canal" (clave `sin_dato`).
 - Origen: "De una lista" o "Creado por el asesor".
 
 ## Backend (mantix-backend)
@@ -150,7 +150,7 @@ Contenido del libro, con dos hojas.
   - el nombre de la agrupación ("Fuente", "Asesor", …);
   - Ventas o Unidades;
   - Suma a la meta, No suma a la meta, Total y % del total.
-- Desde la fila 5, una fila por grupo en el orden de `orden_resumen`, y al final una fila **Total**.
+- Desde la fila 5, una fila por grupo en el orden de `orden_resumen`. Después, una fila vacía y la fila **Total** en negrita: la fila vacía evita que el filtro automático la mezcle con los grupos.
 - Los pesos van con formato `#,##0`. El % va como número entero.
 
 **Detalle**
@@ -202,7 +202,8 @@ Están dos veces: en `src/utils/reporteVentas.js` de GenFlow y en `src/sv/servic
 
 - `reporteVentas.service` (nuevo):
   - `TOPE_VENTAS = 3000`.
-  - `ventas(cat, { grupos, desde, hasta })` devuelve la lista de la respuesta. Si hay más de 3000, lanza el error que el controlador convierte en 422.
+  - `ventas(cat, { grupos, desde, hasta })` devuelve `{ ventas }` con la lista de la respuesta. Con más de 3000 devuelve `{ demasiados: true }`, como `reporteSalas.filas`, y el controlador responde 422.
+  - `enOrden(lista, ids)` deja las ventas de los ids en ese orden.
 - `reporteVentasResumen.js` (nuevo, funciones puras):
   - `filtrarProductos(ventas, productos)`;
   - `resumen(ventas, agruparPor)`;
@@ -236,8 +237,8 @@ Están dos veces: en `src/utils/reporteVentas.js` de GenFlow y en `src/sv/servic
   - % del total ("—" si es `null`).
   - Al final, una fila Total.
 - **Orden del resumen.**
-  - Cada encabezado ordena con un clic e invierte el sentido con otro, con `aria-sort` y una flecha.
-  - El encabezado de % ordena como Total.
+  - Cada encabezado ordena con un clic e invierte el sentido con otro, con `aria-sort` y una flecha. El primer clic en el nombre ordena de la A a la Z; en una columna de números, de mayor a menor.
+  - El encabezado de % ordena como Total; la flecha y `aria-sort` quedan en Total.
   - Cambiar la agrupación vuelve al orden por omisión.
 - **Detalle**: una tabla con estas columnas:
   - Fecha, Cliente, N.º de orden;
