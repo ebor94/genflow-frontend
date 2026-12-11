@@ -11,6 +11,9 @@ vi.mock('@/components/reportes/ReporteDescartados.vue', () => ({
 vi.mock('@/components/reportes/ReporteSalas.vue', () => ({
   default: { name: 'ReporteSalas', props: ['desde', 'hasta'], template: '<div data-testid="rep-salas">{{ desde }}|{{ hasta }}</div>' }
 }));
+vi.mock('@/components/reportes/ReporteVentas.vue', () => ({
+  default: { name: 'ReporteVentas', props: ['desde', 'hasta'], template: '<div data-testid="rep-ventas">{{ desde }}|{{ hasta }}</div>' }
+}));
 
 import ReportesPrenec from '@/views/prenecesidad/ReportesPrenec.vue';
 
@@ -102,5 +105,27 @@ describe('ReportesPrenec', () => {
     await w.find('[data-testid="rango-desde"] input').setValue('2026-09-08');
     expect(hay(w, 'rango-aviso')).toBe(false);
     expect(w.find('[data-testid="rep-nuevos"]').text()).toBe('2026-09-08|2026-12-09');
+  });
+
+  it('la pestaña Ventas va después de Salas de velación y monta solo ese reporte, con el mismo rango', async () => {
+    const w = mount(ReportesPrenec);
+    expect(w.findAll('[role="tab"]').map((t) => t.text())).toEqual(['Clientes nuevos', 'Descartados', 'Salas de velación', 'Ventas']);
+    await w.find('[data-testid="tab-ventas"]').trigger('click');
+    expect(hay(w, 'rep-nuevos')).toBe(false);
+    expect(hay(w, 'rep-descartados')).toBe(false);
+    expect(hay(w, 'rep-salas')).toBe(false);
+    expect(w.find('[data-testid="rep-ventas"]').text()).toBe('2026-12-09|2026-12-09');
+    expect(w.find('[data-testid="tab-ventas"]').attributes('aria-selected')).toBe('true');
+  });
+
+  it('en Ventas el rango llega hasta 366 días, no 92', async () => {
+    const w = mount(ReportesPrenec);
+    await w.find('[data-testid="tab-ventas"]').trigger('click');
+    await w.find('[data-testid="rango-desde"] input').setValue('2025-12-09');
+    expect(hay(w, 'rango-aviso')).toBe(false);
+    expect(w.find('[data-testid="rep-ventas"]').text()).toBe('2025-12-09|2026-12-09');
+    await w.find('[data-testid="rango-desde"] input').setValue('2025-12-08');
+    expect(w.find('[data-testid="rango-aviso"]').text()).toBe('El rango no puede pasar de 366 días');
+    expect(hay(w, 'rep-ventas')).toBe(false);
   });
 });

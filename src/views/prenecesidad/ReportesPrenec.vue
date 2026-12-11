@@ -1,8 +1,9 @@
 <script setup>
 /**
  * ReportesPrenec.vue — reportes de Prenecesidad para jefes y supervisores (spec 2026-12-09):
- * clientes nuevos, descartados y salas de velación (spec 2026-12-10) de un rango. Solo está montada la pestaña abierta; al cambiar
- * de pestaña, sus filtros vuelven a empezar y el rango se mantiene.
+ * clientes nuevos, descartados, salas de velación (spec 2026-12-10) y ventas (spec 2026-12-11)
+ * de un rango. Solo está montada la pestaña abierta; al cambiar de pestaña, sus filtros vuelven
+ * a empezar y el rango se mantiene.
  */
 import { ref, computed } from 'vue';
 import { diaLocal } from '@/utils/format';
@@ -11,6 +12,7 @@ import BaseInput from '@/components/ui/BaseInput.vue';
 import ReporteNuevos from '@/components/reportes/ReporteNuevos.vue';
 import ReporteDescartados from '@/components/reportes/ReporteDescartados.vue';
 import ReporteSalas from '@/components/reportes/ReporteSalas.vue';
+import ReporteVentas from '@/components/reportes/ReporteVentas.vue';
 
 // Mismos atajos que el Panel supervisor, sin el trimestre.
 const PRESETS = [
@@ -21,7 +23,8 @@ const PRESETS = [
 const PESTANAS = [
   { id: 'nuevos',      label: 'Clientes nuevos' },
   { id: 'descartados', label: 'Descartados' },
-  { id: 'salas',       label: 'Salas de velación' }
+  { id: 'salas',       label: 'Salas de velación' },
+  { id: 'ventas',      label: 'Ventas' }
 ];
 
 // Mismos límites que el backend, contando los dos extremos: 366 días; en Salas de velación, 92.
@@ -79,7 +82,8 @@ const aviso = computed(() => {
     <template v-if="!aviso">
       <ReporteNuevos v-if="tab === 'nuevos'" :desde="desde" :hasta="hasta" />
       <ReporteDescartados v-else-if="tab === 'descartados'" :desde="desde" :hasta="hasta" />
-      <ReporteSalas v-else :desde="desde" :hasta="hasta" />
+      <ReporteSalas v-else-if="tab === 'salas'" :desde="desde" :hasta="hasta" />
+      <ReporteVentas v-else :desde="desde" :hasta="hasta" />
     </template>
   </div>
 </template>
