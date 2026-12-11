@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('@/api/axios', () => ({ default: { get: vi.fn() } }));
+vi.mock('@/api/axios', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
 import api from '@/api/axios';
 import { reportesApi } from '@/api/reportesApi';
@@ -20,5 +20,20 @@ describe('reportesApi de Prenecesidad', () => {
     const params = { desde: '2026-12-01', hasta: '2026-12-09', motivo: 'SIN_MOTIVO', page: 2, limit: 50 };
     expect(await reportesApi.prenecDescartados(params)).toEqual({ success: true, data: { items: [] } });
     expect(api.get).toHaveBeenCalledWith('/reportes/prenec/descartados', { params });
+  });
+
+  it('prenecVentas pide las ventas del rango', async () => {
+    api.get.mockResolvedValue({ data: { success: true, data: { ventas: [] } } });
+    const params = { desde: '2026-12-01', hasta: '2026-12-11' };
+    expect(await reportesApi.prenecVentas(params)).toEqual({ success: true, data: { ventas: [] } });
+    expect(api.get).toHaveBeenCalledWith('/reportes/prenec/ventas', { params });
+  });
+
+  it('prenecVentasExcel manda el cuerpo, pide un Blob y devuelve la respuesta de axios', async () => {
+    const respuesta = { data: new Blob(['x']), headers: {} };
+    api.post.mockResolvedValue(respuesta);
+    const body = { desde: '2026-12-01', hasta: '2026-12-11', ids: [2, 1] };
+    expect(await reportesApi.prenecVentasExcel(body)).toBe(respuesta);
+    expect(api.post).toHaveBeenCalledWith('/reportes/prenec/ventas/excel', body, { responseType: 'blob' });
   });
 });

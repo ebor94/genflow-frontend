@@ -24,5 +24,12 @@ export const reportesApi = {
   /** Salas de velación (spec 2026-12-10): { desde, hasta }. */
   prenecSalas:       (params = {}) => api.get('/reportes/prenec/salas', { params }).then(r => r.data),
   /** Excel de lo que se ve: { desde, hasta, ids } en el orden de la pantalla. Devuelve la respuesta de axios (Blob). */
-  prenecSalasExcel:  (body) => api.post('/reportes/prenec/salas/excel', body, { responseType: 'blob' })
+  prenecSalasExcel:  (body) => api.post('/reportes/prenec/salas/excel', body, { responseType: 'blob' }),
+  /** Ventas (spec 2026-12-11): { desde, hasta }. */
+  prenecVentas:      (params = {}) => api.get('/reportes/prenec/ventas', { params }).then(r => r.data),
+  /**
+   * Excel de las ventas que se ven: { desde, hasta, ids (orden del detalle), agrupar_por,
+   * orden_resumen, productos, filtros_texto }. Devuelve la respuesta de axios (Blob).
+   */
+  prenecVentasExcel: (body) => api.post('/reportes/prenec/ventas/excel', body, { responseType: 'blob' })
 };
