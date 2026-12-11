@@ -1715,8 +1715,9 @@ describe('ordenarDetalle', () => {
     expect(ids(ordenarDetalle(VENTAS, columna, sentido))).toEqual(esperado);
   });
 
-  it('Productos no se ordena: cae en la fecha', () => {
-    expect(ids(ordenarDetalle(VENTAS, 'productos', 'asc'))).toEqual([3, 1, 2]);
+  it('Productos no se ordena: ordena por fecha en el sentido pedido', () => {
+    expect(ids(ordenarDetalle(VENTAS, 'productos', 'asc'))).toEqual([2, 3, 1]);
+    expect(ids(ordenarDetalle(VENTAS, 'productos', 'desc'))).toEqual([3, 1, 2]);
   });
 
   it('los vacíos van al final en los dos sentidos', () => {
