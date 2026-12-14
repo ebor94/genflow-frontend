@@ -9,11 +9,14 @@ import { useTelefono } from '@/composables/useTelefono';
 import { useAuthStore } from '@/stores/useAuthStore';
 import StatusPill from './StatusPill.vue';
 import IconoWhatsapp from './IconoWhatsapp.vue';
+import { etiquetaAsesor } from '@/utils/nombres';
 
 const props = defineProps({
   prospecto: { type: Object, required: true },
   // Solo el panel del día lo activa; la agenda y SVC no muestran WhatsApp.
-  whatsapp: { type: Boolean, default: false }
+  whatsapp: { type: Boolean, default: false },
+  // Solo el panel del día lo activa, para quien ve varios asesores.
+  mostrarAsesor: { type: Boolean, default: false }
 });
 const emit = defineEmits(['abrir', 'llamar']);
 
@@ -50,6 +53,9 @@ const etiquetaWhatsapp = computed(() => {
         <StatusPill v-if="prospecto.estado"
                     :label="prospecto.estado.estado_nombre"
                     :color-hex="prospecto.estado.estado_color_hex || color" />
+      </div>
+      <div v-if="mostrarAsesor" data-testid="asesor" class="text-xs text-text3 mt-0.5 truncate">
+        {{ etiquetaAsesor(prospecto.asesor) }}
       </div>
     </div>
     <a v-if="enlaceWhatsapp" :href="enlaceWhatsapp" target="_blank" rel="noopener" @click.stop

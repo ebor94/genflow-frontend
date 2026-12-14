@@ -8,3 +8,9 @@ export function separarNombre(completo) {
   const cuantos = partes.length >= 4 ? 2 : 1;
   return { nombre: partes.slice(0, cuantos).join(' '), apellido: partes.slice(cuantos).join(' ') };
 }
+
+/** Línea del asesor asignado en el panel del día: "Asesor: Nombre Apellido" o "Sin asesor". */
+export function etiquetaAsesor(asesor) {
+  const nombre = [asesor?.usr_nombre, asesor?.usr_apellido].join(' ').trim().replace(/\s+/g, ' ');
+  return nombre ? `Asesor: ${nombre}` : 'Sin asesor';
+}
