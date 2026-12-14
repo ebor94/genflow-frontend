@@ -9,7 +9,7 @@ export const useProspectosStore = defineStore('svProspectos', () => {
   const items = ref([]);
   const total = ref(0);
   const paginacion = ref({ page: 1, limit: 20 });
-  const panelDia = ref({ urgentes: [], hoy: [], nuevos: [], completados_hoy: [], fecha: null });
+  const panelDia = ref({ urgentes: [], hoy: [], nuevos: [], completados_hoy: [], contratos_mes: 0, fecha: null });
   const agendaMes = ref([]);
   const activo = ref(null);
   const loading = ref(false);

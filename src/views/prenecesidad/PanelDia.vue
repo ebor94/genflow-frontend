@@ -17,6 +17,7 @@ import NuevoProspecto from '@/components/crm/NuevoProspecto.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { fmtFecha } from '@/utils/format';
 import { AREAS, GRUPOS } from '@/utils/areasIds';
+import { etiquetaAsesor } from '@/utils/nombres';
 
 const router = useRouter();
 const auth = useAuthStore();
@@ -33,6 +34,14 @@ const showRegistrar = ref(false);
 const showNuevo = ref(false);
 const prospectoActivo = ref(null);
 
+// El asesor y el agente SVC solo ven lo suyo; los demás roles ven a varios asesores.
+const ROLES_SOLO_LO_SUYO = ['ASESOR', 'AGENTE_SVC'];
+const veVarios = computed(() => !ROLES_SOLO_LO_SUYO.includes(auth.rolCodigo));
+// Quien ve varios: contratos del mes del panel. El asesor: los de su reporte personal.
+const contratosMes = computed(() => (veVarios.value
+  ? store.panelDia.contratos_mes ?? 0
+  : meta.value?.totales?.contratos ?? 0));
+
 const saludo = computed(() => {
   const h = new Date().getHours();
   if (h < 12) return 'Buenos días';
@@ -47,7 +56,7 @@ async function cargar() {
     await store.fetchPanelDia({ area_id: AREAS.PRENEC, grupo_id: GRUPOS.TELEMERCADEO });
     await gestiones.fetchResumenDia();
     resumen.value = gestiones.resumenDia;
-    if (auth.usuario?.usr_id) {
+    if (!veVarios.value && auth.usuario?.usr_id) {
       const r = await reportesApi.asesor(auth.usuario.usr_id, {
         mes: new Date().getMonth() + 1, anio: new Date().getFullYear()
       });
@@ -94,12 +103,12 @@ async function onRegistrada() {
           <div class="text-[10px] text-cream/80 uppercase">Hoy</div>
         </div>
         <div class="bg-cream/15 rounded-sv p-3 border-l-2 border-green-300">
-          <div class="text-2xl font-serif text-cream">{{ meta?.totales?.contratos ?? 0 }}</div>
+          <div class="text-2xl font-serif text-cream" data-testid="contratos-mes">{{ contratosMes }}</div>
           <div class="text-[10px] text-cream/80 uppercase">Contratos mes</div>
         </div>
       </div>
 
-      <div v-if="meta?.meta" class="mt-4">
+      <div v-if="!veVarios && meta?.meta" class="mt-4">
         <MetaBar
           :actual="meta.totales.contratos"
           :meta="meta.meta.meta_contratos"
@@ -118,7 +127,7 @@ async function onRegistrada() {
       </h2>
       <div v-if="store.panelDia.urgentes.length" class="space-y-2">
         <AgeCard v-for="p in store.panelDia.urgentes" :key="p.prosp_id"
-                 :prospecto="p" whatsapp @abrir="abrirFicha" @llamar="abrirFicha(p)" />
+                 :prospecto="p" whatsapp :mostrar-asesor="veVarios" @abrir="abrirFicha" @llamar="abrirFicha(p)" />
       </div>
       <EmptyState v-else titulo="Sin gestiones vencidas" mensaje="¡Buen trabajo!" icono="🎉" />
     </section>
@@ -130,7 +139,7 @@ async function onRegistrada() {
         <span class="text-sm text-text3 font-sans">({{ store.panelDia.hoy.length }})</span>
       </h2>
       <div v-if="store.panelDia.hoy.length" class="space-y-2">
-        <AgeCard v-for="p in store.panelDia.hoy" :key="p.prosp_id" :prospecto="p" whatsapp @abrir="abrirFicha" />
+        <AgeCard v-for="p in store.panelDia.hoy" :key="p.prosp_id" :prospecto="p" whatsapp :mostrar-asesor="veVarios" @abrir="abrirFicha" />
       </div>
       <EmptyState v-else titulo="No hay gestiones para hoy" icono="📭" />
     </section>
@@ -142,7 +151,7 @@ async function onRegistrada() {
         <span class="text-sm text-text3 font-sans">({{ store.panelDia.nuevos.length }})</span>
       </h2>
       <div class="space-y-2">
-        <AgeCard v-for="p in store.panelDia.nuevos" :key="p.prosp_id" :prospecto="p" whatsapp @abrir="abrirFicha" />
+        <AgeCard v-for="p in store.panelDia.nuevos" :key="p.prosp_id" :prospecto="p" whatsapp :mostrar-asesor="veVarios" @abrir="abrirFicha" />
       </div>
     </section>
 
@@ -159,6 +168,7 @@ async function onRegistrada() {
           <div class="flex-1">
             <div class="font-semibold text-text1">{{ g.prospecto?.persona?.persona_nombre }} {{ g.prospecto?.persona?.persona_apellido || '' }}</div>
             <div class="text-xs text-text3">{{ g.resultado?.resultado_nombre || 'Gestión registrada' }}</div>
+            <div v-if="veVarios" data-testid="asesor" class="text-xs text-text3">{{ etiquetaAsesor(g.prospecto?.asesor) }}</div>
           </div>
           <a v-if="whatsappDe(g.prospecto?.persona)" :href="whatsappDe(g.prospecto?.persona)" target="_blank" rel="noopener"
              data-testid="whatsapp" :aria-label="etiquetaWhatsapp(g.prospecto?.persona)"
