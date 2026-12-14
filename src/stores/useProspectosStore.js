@@ -67,7 +67,7 @@ export const useProspectosStore = defineStore('svProspectos', () => {
 
   function reset() {
     items.value = []; total.value = 0; activo.value = null;
-    panelDia.value = { urgentes: [], hoy: [], nuevos: [], completados_hoy: [], fecha: null };
+    panelDia.value = { urgentes: [], hoy: [], nuevos: [], completados_hoy: [], contratos_mes: 0, fecha: null };
   }
 
   return { items, total, paginacion, panelDia, agendaMes, activo, loading,

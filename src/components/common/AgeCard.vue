@@ -1,7 +1,9 @@
 <script setup>
 /**
  * AgeCard.vue — tarjeta de gestión en agenda
- * Props: prospecto (con persona/estado), onLlamar, onAbrir
+ * Props: prospecto (con persona, estado y asesor), whatsapp (enlace de WhatsApp),
+ *        mostrarAsesor (línea "Asesor: …"; solo el panel del día, para quien ve varios asesores)
+ * Emite: abrir, llamar
  */
 import { computed } from 'vue';
 import { useAgenda } from '@/composables/useAgenda';
