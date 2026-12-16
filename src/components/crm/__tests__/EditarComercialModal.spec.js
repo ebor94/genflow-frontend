@@ -120,6 +120,36 @@ describe('EditarComercialModal', () => {
     expect(store.actualizar).not.toHaveBeenCalled();
   });
 
+  it('el número de orden de parque abre con el actual, admite 20 caracteres y lleva la ayuda del cero', () => {
+    const { w } = montar({ ...PROSP, prosp_orden_parque: '024132' });
+    expect(sel(w, 'campo-orden-parque').element.value).toBe('024132');
+    expect(sel(w, 'campo-orden-parque').attributes('maxlength')).toBe('20');
+    expect(w.get('label[for="editar-comercial-orden-parque"]').text()).toBe('N.º orden de parque');
+    expect(sel(w, 'ayuda-orden-parque').text()).toBe('Con el cero adelante, ej. 024132');
+    expect(sel(w, 'campo-orden-parque').attributes('aria-describedby')).toBe('editar-comercial-orden-parque-ayuda');
+  });
+
+  it('el número de orden de parque se envía sin espacios y con el cero', async () => {
+    const { w, store } = montar();
+    await sel(w, 'campo-orden-parque').setValue(' 024 132 ');
+    await guardar(w);
+    expect(store.actualizar).toHaveBeenCalledWith(900, { prosp_orden_parque: '024132' });
+  });
+
+  it('borrar el número de orden de parque lo envía como null', async () => {
+    const { w, store } = montar({ ...PROSP, prosp_orden_parque: '024132' });
+    await sel(w, 'campo-orden-parque').setValue('   ');
+    await guardar(w);
+    expect(store.actualizar).toHaveBeenCalledWith(900, { prosp_orden_parque: null });
+  });
+
+  it('el mismo número de orden de parque con espacios no cuenta como cambio', async () => {
+    const { w, store } = montar({ ...PROSP, prosp_orden_parque: '024132' });
+    await sel(w, 'campo-orden-parque').setValue(' 024132 ');
+    await guardar(w);
+    expect(store.actualizar).not.toHaveBeenCalled();
+  });
+
   it('error: aviso y sigue abierta', async () => {
     const { w, store, toast } = montar();
     store.actualizar.mockRejectedValue({ response: { data: { message: 'Fuera de tu grupo' } } });

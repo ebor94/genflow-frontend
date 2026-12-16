@@ -60,3 +60,18 @@ describe('FichaCliente: número de orden (contrato)', () => {
     expect(prospectosApi.ordenServicio).toHaveBeenCalledWith(900);
   });
 });
+
+describe('FichaCliente: número de orden de parque', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('sin número no hay fila de orden de parque', async () => {
+    const w = await montar();
+    expect(w.find('[data-testid="dato-orden-parque"]').exists()).toBe(false);
+  });
+
+  it('con número muestra la fila "Orden de parque" en Comercial', async () => {
+    const w = await montar({ prosp_orden_parque: '024132' });
+    expect(w.get('[data-testid="dato-orden-parque"] dt').text()).toBe('Orden de parque');
+    expect(w.get('[data-testid="dato-orden-parque"] dd').text()).toBe('024132');
+  });
+});

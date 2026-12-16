@@ -216,6 +216,7 @@ function llamar() {
             <div v-if="p.lista" class="flex"><dt class="text-text3 w-28">Lista</dt><dd>{{ p.lista.lista_nombre }}</dd></div>
             <div class="flex"><dt class="text-text3 w-28">Prioridad</dt><dd>{{ p.prosp_prioridad }} / 5</dd></div>
             <div v-if="p.prosp_orden_servicio" class="flex" data-testid="dato-orden"><dt class="text-text3 w-28">N.º de orden</dt><dd>{{ p.prosp_orden_servicio }}</dd></div>
+            <div v-if="p.prosp_orden_parque" class="flex" data-testid="dato-orden-parque"><dt class="text-text3 w-28">Orden de parque</dt><dd>{{ p.prosp_orden_parque }}</dd></div>
             <div v-if="p.prosp_dia_pago" class="flex" data-testid="dato-dia-pago"><dt class="text-text3 w-28">Día de pago</dt><dd>{{ textoDiaPago(p.prosp_dia_pago) }}</dd></div>
             <div v-if="p.prosp_created_at" class="flex" data-testid="dato-creado"><dt class="text-text3 w-28">Creado</dt><dd>{{ fmtFecha(p.prosp_created_at) }}</dd></div>
             <div v-if="p.prosp_sap_contrato_id" class="flex" data-testid="dato-sap"><dt class="text-text3 w-28">Contrato SAP</dt><dd>{{ p.prosp_sap_contrato_id }}</dd></div>

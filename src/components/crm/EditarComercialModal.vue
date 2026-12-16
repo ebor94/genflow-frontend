@@ -1,7 +1,7 @@
 <script setup>
 /**
- * EditarComercialModal — fuente, punto, prioridad, número de orden (contrato), día de pago y
- * nota inicial del prospecto.
+ * EditarComercialModal — fuente, punto, prioridad, número de orden (contrato), número de orden
+ * de parque, día de pago y nota inicial del prospecto.
  *
  *   <EditarComercialModal v-model:open="show" :prospecto="p" @guardado="cargar" />
  *
@@ -66,6 +66,7 @@ function inicial(p) {
     prosp_punto_id:     p?.prosp_punto_id == null ? '' : String(p.prosp_punto_id),
     prosp_prioridad:    String(p?.prosp_prioridad ?? 3),
     prosp_orden_servicio: p?.prosp_orden_servicio ?? '',
+    prosp_orden_parque: p?.prosp_orden_parque ?? '',
     prosp_dia_pago:     p?.prosp_dia_pago == null ? '' : String(p.prosp_dia_pago),
     prosp_nota_inicial: p?.prosp_nota_inicial ?? ''
   };
@@ -89,6 +90,9 @@ const cambios = computed(() => {
   if (f.prosp_prioridad !== base.prosp_prioridad) c.prosp_prioridad = Number(f.prosp_prioridad);
   const orden = limpiarOrden(f.prosp_orden_servicio);
   if (orden !== limpiarOrden(base.prosp_orden_servicio)) c.prosp_orden_servicio = orden || null;
+  // La orden de parque lleva el cero adelante: se limpia de espacios y se envía tal cual (spec 2026-12-16).
+  const parque = limpiarOrden(f.prosp_orden_parque);
+  if (parque !== limpiarOrden(base.prosp_orden_parque)) c.prosp_orden_parque = parque || null;
   if (f.prosp_dia_pago !== base.prosp_dia_pago) c.prosp_dia_pago = f.prosp_dia_pago ? Number(f.prosp_dia_pago) : null;
   const nota = (f.prosp_nota_inicial ?? '').trim();
   if (nota !== base.prosp_nota_inicial.trim()) c.prosp_nota_inicial = nota;
@@ -137,6 +141,15 @@ async function guardar() {
         <label class="sv-label" for="editar-comercial-orden">Número de orden (contrato)</label>
         <input id="editar-comercial-orden" v-model="form.prosp_orden_servicio" data-testid="campo-orden"
                class="sv-input" :maxlength="MAX_ORDEN_SERVICIO" placeholder="Ej. 42662" autocomplete="off" />
+      </div>
+      <div>
+        <label class="sv-label" for="editar-comercial-orden-parque">N.º orden de parque</label>
+        <input id="editar-comercial-orden-parque" v-model="form.prosp_orden_parque" data-testid="campo-orden-parque"
+               class="sv-input" :maxlength="MAX_ORDEN_SERVICIO" autocomplete="off"
+               aria-describedby="editar-comercial-orden-parque-ayuda" />
+        <p id="editar-comercial-orden-parque-ayuda" data-testid="ayuda-orden-parque" class="text-xs text-text3 mt-1">
+          Con el cero adelante, ej. 024132
+        </p>
       </div>
       <div v-if="muestraDiaPago">
         <label class="sv-label" for="editar-comercial-dia-pago">Día de pago (cada mes)</label>
