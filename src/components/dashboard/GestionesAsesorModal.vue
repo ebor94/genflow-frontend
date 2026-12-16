@@ -102,7 +102,7 @@ watch(() => [props.open, props.asesor?.usrId, props.desde, props.hasta], ([abier
           <BaseButton v-if="g.cliente?.area_codigo === 'PRENEC'" variant="secondary" size="sm" class="ml-auto"
                       :data-testid="`btn-ver-cliente-${g.gest_id}`" @click="verCliente(g)">Ver cliente</BaseButton>
         </div>
-        <HistorialItem :gestion="g" fecha-completa />
+        <HistorialItem :gestion="g" />
       </li>
     </ul>
 

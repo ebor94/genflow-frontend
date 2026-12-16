@@ -10,6 +10,7 @@ import { reportesApi } from '@/api/reportesApi';
 import GestionesAsesorModal from '@/components/dashboard/GestionesAsesorModal.vue';
 import HistorialItem from '@/components/common/HistorialItem.vue';
 import BaseModal from '@/components/ui/BaseModal.vue';
+import { fmtFechaHora } from '@/utils/format';
 
 const CLIENTE = { prosp_id: 12, nombre: 'Ana Ruiz', telefono: '3001234567', area_codigo: 'PRENEC' };
 const G = (id, extra = {}) => ({ gest_id: id, gest_fecha_hora: '2026-12-10T10:40:00', gest_canal: 'llamada', cliente: CLIENTE, ...extra });
@@ -35,7 +36,7 @@ function factory(props = {}) {
 describe('GestionesAsesorModal', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('al abrir pide la página 1 del asesor en el rango y pinta las gestiones con fecha completa', async () => {
+  it('al abrir pide la página 1 del asesor en el rango y pinta las gestiones con fecha y hora', async () => {
     reportesApi.equipoGestiones.mockResolvedValue(PAGINA([G(2, { gest_comentario: 'Pidió que la llamen el lunes' }), G(1)]));
     const w = factory();
     await flushPromises();
@@ -43,7 +44,8 @@ describe('GestionesAsesorModal', () => {
     expect(w.text()).toContain('Gestiones de Carmen Contreras');
     expect(w.get('[data-testid="gestiones-asesor-total"]').text()).toBe('2 gestiones · 2026-12-01 → 2026-12-10');
     expect(ids(w)).toEqual([2, 1]);
-    expect(w.findAllComponents(HistorialItem).every((c) => c.props('fechaCompleta') === true)).toBe(true);
+    expect(w.findAll('[data-testid="fecha-gestion"]').map((e) => e.text()))
+      .toEqual([fmtFechaHora('2026-12-10T10:40:00'), fmtFechaHora('2026-12-10T10:40:00')]);
     expect(w.text()).toContain('Pidió que la llamen el lunes');
     expect(w.find('[data-testid="gestiones-asesor-mas"]').exists()).toBe(false);
   });

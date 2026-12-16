@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { describe, it, expect } from 'vitest';
 import HistorialItem from '@/components/common/HistorialItem.vue';
-import { fmtFechaHora, fmtRelativo } from '@/utils/format';
+import { fmtFechaHora } from '@/utils/format';
 
 const base = { gest_id: 1, gest_fecha_hora: '2026-11-18T10:40:00', asesor: { usr_nombre: 'Carmen', usr_apellido: 'Contreras' } };
 
@@ -72,15 +72,12 @@ describe('HistorialItem', () => {
     expect(w.findComponent({ name: 'VerFirmaModal' }).exists()).toBe(false);
   });
 
-  it('con fecha-completa muestra la fecha y la hora exactas', () => {
-    const w = mount(HistorialItem, { props: { gestion: { ...base, gest_canal: 'llamada' }, fechaCompleta: true } });
-    const fecha = w.get('[data-testid="fecha-gestion"]').text();
-    expect(fecha).toBe(fmtFechaHora(base.gest_fecha_hora));
-    expect(fecha).toContain('10:40');
-  });
-
-  it('sin la prop sigue mostrando la fecha relativa', () => {
+  it('muestra la fecha y la hora de la gestión, sin title', () => {
     const w = mount(HistorialItem, { props: { gestion: { ...base, gest_canal: 'llamada' } } });
-    expect(w.get('[data-testid="fecha-gestion"]').text()).toBe(fmtRelativo(base.gest_fecha_hora));
+    const fecha = w.get('[data-testid="fecha-gestion"]');
+    expect(fecha.text()).toBe(fmtFechaHora(base.gest_fecha_hora));
+    expect(fecha.text()).toContain('18 nov 2026');
+    expect(fecha.text()).toContain('10:40');
+    expect(fecha.attributes('title')).toBeUndefined();
   });
 });
