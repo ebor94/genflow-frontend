@@ -43,6 +43,7 @@ En `/prenec/cliente/:id`, el historial de gestiones dice cuándo fue cada gesti�
 
 - Otros textos "hace X" que no son gestiones: la actualización de los prospectos de otras áreas (`ProspectosCrossArea.vue`), las listas de clientes de Prenecesidad, SVC y PAP, y las salas de velación.
 - El formato de `fmtFechaHora`.
+- La lista "Últimas visitas" del panel de PAP (`PanelPAP.vue`): son las visitas que el asesor registró en el día, en la sesión, y no un historial. Sigue con el tiempo transcurrido (decisión del usuario del 2026-12-16, tras la revisión final).
 
 ## Pruebas (Vitest)
 
