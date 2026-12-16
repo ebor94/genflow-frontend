@@ -12,7 +12,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useApiError } from '@/composables/useApiError';
 import { useTelefono } from '@/composables/useTelefono';
 import { personasApi } from '@/api/personasApi';
-import { fmtFecha, fmtFechaHora, fmtRelativo } from '@/utils/format';
+import { fmtFecha, fmtFechaHora } from '@/utils/format';
 import { iconoCanal } from '@/utils/canales';
 
 import AreaBadge from '@/components/common/AreaBadge.vue';
@@ -159,9 +159,7 @@ function iniciales(p) {
                     :style="`background:${g.estadoNuevo.estado_color_hex}1f; color:${g.estadoNuevo.estado_color_hex}`">
                 → {{ g.estadoNuevo.estado_nombre }}
               </span>
-              <span class="text-xs text-text3 ml-auto" :title="fmtFechaHora(g.gest_fecha_hora)">
-                {{ fmtRelativo(g.gest_fecha_hora) }}
-              </span>
+              <span class="text-xs text-text3 ml-auto" data-testid="fecha-gestion">{{ fmtFechaHora(g.gest_fecha_hora) }}</span>
             </div>
             <p v-if="g.gest_comentario" class="text-sm text-text2 mt-1 whitespace-pre-line">{{ g.gest_comentario }}</p>
             <div class="text-xs text-text3 mt-1">
