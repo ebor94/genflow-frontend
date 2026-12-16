@@ -9,7 +9,7 @@ vi.mock('vue-router', () => ({
 }));
 vi.mock('@/api/salasApi', () => ({ salasApi: { obtener: vi.fn() } }));
 vi.mock('@/api/personasApi', () => ({ personasApi: { prospectosActivos: vi.fn(async () => ({ data: [] })) } }));
-vi.mock('@/api/prospectosApi', () => ({ prospectosApi: { ordenServicio: vi.fn() } }));
+vi.mock('@/api/prospectosApi', () => ({ prospectosApi: { ordenServicio: vi.fn(), ordenParque: vi.fn() } }));
 
 import { prospectosApi } from '@/api/prospectosApi';
 import FichaCliente from '@/views/prenecesidad/FichaCliente.vue';
@@ -62,7 +62,19 @@ describe('FichaCliente: número de orden (contrato)', () => {
 });
 
 describe('FichaCliente: número de orden de parque', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    prospectosApi.ordenParque.mockResolvedValue({
+      success: true,
+      data: { numero: '024132', encontrada: true, erp_error: null, orden: { sede: 'PARQUE CEMENTERIO' },
+        lotes: [], exhumaciones: [], cremaciones: [], responsables: [] }
+    });
+    prospectosApi.ordenServicio.mockResolvedValue({
+      success: true,
+      data: { contrato: '42662', encontrada: true, erp_error: null, contratante: null,
+        servicio: { tipo_servicio: null, convenio: 'Planes Integral', destino_final: null, observaciones: null, exequias: [] } }
+    });
+  });
 
   it('sin número no hay fila de orden de parque', async () => {
     const w = await montar();
@@ -73,5 +85,25 @@ describe('FichaCliente: número de orden de parque', () => {
     const w = await montar({ prosp_orden_parque: '024132' });
     expect(w.get('[data-testid="dato-orden-parque"] dt').text()).toBe('Orden de parque');
     expect(w.get('[data-testid="dato-orden-parque"] dd').text()).toBe('024132');
+  });
+
+  it('sin número no hay tarjeta de orden de parque y no se pide nada', async () => {
+    const w = await montar();
+    expect(w.find('[data-testid="orden-parque"]').exists()).toBe(false);
+    expect(prospectosApi.ordenParque).not.toHaveBeenCalled();
+  });
+
+  it('con número muestra la tarjeta con los datos de la orden de parque', async () => {
+    const w = await montar({ prosp_orden_parque: '024132' });
+    expect(w.get('[data-testid="parque-titulo"]').text()).toBe('Orden de parque 024132');
+    expect(w.get('[data-testid="parque-sede"] dd').text()).toBe('PARQUE CEMENTERIO');
+    expect(prospectosApi.ordenParque).toHaveBeenCalledWith(900);
+  });
+
+  it('con los dos números la tarjeta de parque va debajo de la de salas', async () => {
+    const w = await montar({ prosp_orden_servicio: '42662', prosp_orden_parque: '024132' });
+    const html = w.html();
+    expect(html.indexOf('data-testid="orden-servicio"')).toBeGreaterThan(-1);
+    expect(html.indexOf('data-testid="orden-servicio"')).toBeLessThan(html.indexOf('data-testid="orden-parque"'));
   });
 });

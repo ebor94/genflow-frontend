@@ -29,6 +29,7 @@ import EditarPersonaModal from '@/components/crm/EditarPersonaModal.vue';
 import EditarComercialModal from '@/components/crm/EditarComercialModal.vue';
 import EditarProductosModal from '@/components/crm/EditarProductosModal.vue';
 import OrdenServicioCliente from '@/components/crm/OrdenServicioCliente.vue';
+import OrdenParqueCliente from '@/components/crm/OrdenParqueCliente.vue';
 
 const route  = useRoute();
 const router = useRouter();
@@ -227,6 +228,9 @@ function llamar() {
 
       <!-- Orden de servicio del ERP (spec 2026-12-01) -->
       <OrdenServicioCliente v-if="p.prosp_orden_servicio" :prosp-id="p.prosp_id" :contrato="p.prosp_orden_servicio" />
+
+      <!-- Orden de parque del ERP (spec 2026-12-16) -->
+      <OrdenParqueCliente v-if="p.prosp_orden_parque" :prosp-id="p.prosp_id" :numero="p.prosp_orden_parque" />
 
       <!-- Productos -->
       <section class="sv-card p-4 mb-4">
