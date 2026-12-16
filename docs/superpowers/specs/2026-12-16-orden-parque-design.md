@@ -42,7 +42,8 @@ En `/prenec/cliente/:id`, la sección "Comercial" de la ficha debe tener el camp
 - `prosp_orden_parque` entra en los campos editables y en `CAMPOS_REGISTRADOS`, para que quede en el registro de cambios del cliente.
 - `''` o `null` lo dejan en `null`.
 - El número se guarda sin los espacios de alrededor y tal como viene: no se agrega ni se quita el cero.
-- Con espacios por dentro o con más de 20 caracteres se rechaza. El servicio lanza `VALIDATION_ERROR` y el controlador responde 422 con el mensaje "El número de orden de parque no es válido", como las demás validaciones de ese controlador.
+- Con espacios por dentro o con más de 20 caracteres se rechaza con 422 ("Datos inválidos", con el campo en el detalle). Lo rechaza la validación de la petición (`crm.validation.js`), con el mismo validador de `prosp_orden_servicio`, antes de llegar al servicio.
+  - *Ajuste del plan:* el diseño decía que el servicio lanzaba `VALIDATION_ERROR`. El número de salas ya se valida en ese esquema, y el esquema quita los campos que no conoce, así que el campo tiene que estar ahí de todos modos.
 - Crear un cliente no recibe este campo.
 
 ## Lectura del ERP
@@ -66,7 +67,7 @@ En `/prenec/cliente/:id`, la sección "Comercial" de la ficha debe tener el camp
    | parentesco | `pa.descripcion`, qué es el ser querido para el titular |
    | ser_querido | nombres y apellidos del fallecido, como en la consulta |
    | fecha_fallecimiento | `CONVERT(varchar(10), o.fecha_fallecimiento, 23)` |
-   | destino_final | `pdf.descripcion`; si no hay, el texto de `o.inhumacion` (`'I'` → INHUMACION, `'C'` → CREMACION, `'T'` → TRASLADO) |
+   | destino_final | `pdf.descripcion`; si no hay, `o.inhumacion` traducido con el mapa `DESTINO_FINAL` del servicio (`'I'` → Inhumación, `'C'` → Cremación, `'T'` → Traslado), el mismo de la tarjeta de salas *(ajuste del plan)* |
    | ubicacion | `o.ubicacion` |
    | contrato | `o.contrato` |
    | propietario | `o.nombres_propietario` |
@@ -104,7 +105,7 @@ En `/prenec/cliente/:id`, la sección "Comercial" de la ficha debe tener el camp
 - Si el ERP no está configurado, avisa y devuelve `erp_error`.
 - Lee con el mismo tope de 10 s.
 - Si el ERP falla o se pasa del tope, deja el log y devuelve `erp_error: 'No se pudieron leer los datos del ERP.'`.
-- El tope deja de estar escrito dos veces: la carrera contra el tiempo sale de `datosServicio.leerErp` a un ayudante compartido, `src/sv/utils/conTope.js`, que usan los dos. `datosServicio` se comporta igual que hoy.
+- El tope deja de estar escrito dos veces: la carrera contra el tiempo sale de `datosServicio.leerErp` a un ayudante compartido, `src/sv/utils/conTope.js`, que usan los dos. Ahí quedan también el tope (10 s) y el aviso del ERP. `datosServicio` se comporta igual que hoy.
 
 **Ruta `GET /prospectos/:id/orden-parque`** (`prospectos.controller.ordenParque`):
 - Responde 404 si el cliente no existe y 403 si está fuera del alcance de quien consulta (`fueraDeAlcance`, igual que `orden-servicio`).
