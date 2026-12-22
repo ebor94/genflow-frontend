@@ -389,3 +389,28 @@ describe('ReporteVentas — gráficas', () => {
     expect(barras(w)).toEqual(['Llamada']);
   });
 });
+
+describe('ReporteVentas — las ventas propias de un asesor (spec 2026-12-22)', () => {
+  const agrupaciones = (w) => w.findAll('[data-testid="agrupar-por"] option').slice(1).map((o) => o.text());
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    reportesApi.prenecVentas.mockResolvedValue(RESP(TRES));
+  });
+
+  it('con propias no muestra el filtro Asesor ni la opción Asesor de Agrupar por', async () => {
+    const w = factory({ propias: true });
+    await flushPromises();
+    expect(w.find('[data-testid="filtro-asesor"]').exists()).toBe(false);
+    expect(w.find('[data-testid="filtro-grupo"]').exists()).toBe(true);
+    expect(agrupaciones(w)).toEqual(['Fuente', 'Grupo', 'Punto', 'Categoría', 'Producto', 'Canal', 'Origen', 'Mes']);
+    expect(vistas(w)).toEqual([3, 2, 1]);
+  });
+
+  it('sin propias los dos están, como siempre', async () => {
+    const w = factory();
+    await flushPromises();
+    expect(w.find('[data-testid="filtro-asesor"]').exists()).toBe(true);
+    expect(agrupaciones(w)).toEqual(['Fuente', 'Asesor', 'Grupo', 'Punto', 'Categoría', 'Producto', 'Canal', 'Origen', 'Mes']);
+  });
+});

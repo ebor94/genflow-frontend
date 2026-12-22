@@ -6,6 +6,7 @@
  * ventas filtradas en el orden del detalle, con la agrupación y el orden del resumen.
  * Dos gráficas (spec 2026-12-11-graficas-ventas) siguen los filtros: ventas en el tiempo y barras
  * de la agrupación; el clic en una barra pone el filtro de esa agrupación.
+ * Con `propias` (el asesor que ve sus ventas, spec 2026-12-22) no hay filtro ni agrupación por asesor.
  */
 import { ref, reactive, computed, watch } from 'vue';
 import { reportesApi } from '@/api/reportesApi';
@@ -29,7 +30,8 @@ import { serieTiempo, barrasDe } from '@/utils/graficaVentas';
 
 const props = defineProps({
   desde: { type: String, required: true },
-  hasta: { type: String, required: true }
+  hasta: { type: String, required: true },
+  propias: { type: Boolean, default: false }
 });
 
 const PAGINA = 50;
@@ -80,9 +82,11 @@ watch(agruparPor, (a) => { ordenResumen.value = ordenResumenPorOmision(a); });
 
 const ventas = computed(() => datos.value?.ventas || []);
 const opciones = computed(() => opcionesDe(ventas.value));
-const selects = computed(() => FILTROS.map((f) => ({
+// Con propias no se filtra por asesor: siempre sería el mismo.
+const selects = computed(() => FILTROS.filter((f) => !(props.propias && f.id === 'asesor')).map((f) => ({
   ...f, opciones: [{ value: TODAS, label: 'Todas' }, ...opciones.value[f.id]]
 })));
+const agrupaciones = computed(() => (props.propias ? AGRUPACIONES.filter((a) => a.value !== 'asesor') : AGRUPACIONES));
 const filtradas = computed(() => filtrar(ventas.value, filtros));
 const t = computed(() => totales(filtradas.value));
 const filasSinOrden = computed(() => resumen(filtradas.value, agruparPor.value));
@@ -179,7 +183,7 @@ async function descargar() {
     <div class="flex flex-wrap items-end gap-3 mb-4">
       <BaseSelect v-for="f in selects" :key="f.id" v-model="filtros[f.id]" :label="f.label" :aria-label="f.label"
                   :options="f.opciones" :data-testid="`filtro-${f.id}`" class="w-44" />
-      <BaseSelect v-model="agruparPor" label="Agrupar por" aria-label="Agrupar por" :options="AGRUPACIONES"
+      <BaseSelect v-model="agruparPor" label="Agrupar por" aria-label="Agrupar por" :options="agrupaciones"
                   data-testid="agrupar-por" class="w-44" />
       <BaseButton variant="secondary" size="sm" class="ml-auto" data-testid="btn-excel"
                   :loading="bajando" :disabled="!ordenadas.length" @click="descargar">Descargar Excel</BaseButton>
