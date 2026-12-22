@@ -79,8 +79,9 @@ const routes = [
     meta: { requiereAuth: true, areaCodigo: 'PRENEC' } },
   { path: '/prenec/supervisor',  name: 'prenec-supervisor',component: () => import('@/views/prenecesidad/PanelSupervisor.vue'),
     meta: { requiereAuth: true, areaCodigo: 'PRENEC', nivelMaximo: 3 } },
+  // Nivel 4: el asesor entra a ver sus ventas (spec 2026-12-22); la pantalla le muestra solo eso.
   { path: '/prenec/reportes',    name: 'prenec-reportes',  component: () => import('@/views/prenecesidad/ReportesPrenec.vue'),
-    meta: { requiereAuth: true, areaCodigo: 'PRENEC', nivelMaximo: 3 } },
+    meta: { requiereAuth: true, areaCodigo: 'PRENEC', nivelMaximo: 4 } },
   { path: '/prenec/llamada/:id', name: 'prenec-llamada',   component: () => import('@/views/prenecesidad/EnLlamada.vue'),
     meta: { requiereAuth: true, areaCodigo: 'PRENEC' } },
   { path: '/prenec/salas',       name: 'prenec-salas',     component: () => import('@/views/prenecesidad/SalasVelacion.vue'),

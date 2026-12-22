@@ -33,8 +33,18 @@ describe('AppSidebar · Reportes de Prenecesidad', () => {
     expect(e[i + 1]).toContain('📋');
   });
 
-  it('un asesor no ve Reportes', async () => {
+  it('un asesor ve Mis ventas justo después de Presupuesto, y no Reportes ni Panel supervisor', async () => {
     const e = await etiquetas('ASESOR');
+    const i = e.findIndex((t) => t.includes('Presupuesto'));
+    expect(i).toBeGreaterThan(-1);
+    expect(e[i + 1]).toContain('Mis ventas');
+    expect(e[i + 1]).toContain('💰');
     expect(e.some((t) => t.includes('Reportes'))).toBe(false);
+    expect(e.some((t) => t.includes('Panel supervisor'))).toBe(false);
+  });
+
+  it.each(['ADMIN_AREA', 'SUPERVISOR', 'GERENTE_GENERAL'])('%s no ve Mis ventas', async (rol) => {
+    const e = await etiquetas(rol);
+    expect(e.some((t) => t.includes('Mis ventas'))).toBe(false);
   });
 });

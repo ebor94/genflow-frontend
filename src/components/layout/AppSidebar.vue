@@ -77,6 +77,8 @@ function itemsDeArea(codigo) {
       { to: { name: 'prenec-agenda' },   label: 'Agenda área',      icon: '📅' },
       { to: { name: 'prenec-metricas' }, label: 'Mis métricas',     icon: '📊' },
       { to: { name: 'prenec-presupuesto' }, label: 'Presupuesto',   icon: '🎯' },
+      // El asesor ve su reporte de ventas (spec 2026-12-22); los jefes ven Reportes más abajo.
+      ...(sup ? [] : [{ to: { name: 'prenec-reportes' }, label: 'Mis ventas', icon: '💰' }]),
       ...(sup ? [
         { to: { name: 'prenec-supervisor' }, label: 'Panel supervisor', icon: '👁️' },
         { to: { name: 'prenec-reportes' },   label: 'Reportes',         icon: '📋' }
