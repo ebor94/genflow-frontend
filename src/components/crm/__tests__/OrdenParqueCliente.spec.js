@@ -122,7 +122,11 @@ describe('OrdenParqueCliente', () => {
 
   it('la exhumación de un lote hallado por cédula lleva la marca "por cédula"', async () => {
     prospectosApi.ordenParque.mockResolvedValue(RESP({
-      exhumaciones: [EXHUMACION, { ...EXHUMACION, vinculo: 'cedula', fecha: '2019-06-05', procedimiento: 'EXHUMACION' }]
+      exhumaciones: [
+        EXHUMACION,
+        { ...EXHUMACION, vinculo: 'cedula', fecha: '2019-06-05', procedimiento: 'EXHUMACION' },
+        { vinculo: 'cedula', fecha: null, procedimiento: null, observaciones: null }
+      ]
     }));
     const w = montar();
     await flushPromises();
