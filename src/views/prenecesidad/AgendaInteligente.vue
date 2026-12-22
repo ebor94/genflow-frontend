@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 import { useProspectosStore } from '@/stores/useProspectosStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useApiError } from '@/composables/useApiError';
-import { dayjs } from '@/utils/format';
+import { dayjs, textoRegistros } from '@/utils/format';
 import { abrirProspecto } from '@/utils/abrirProspecto';
 
 import MiniCalendar from '@/components/common/MiniCalendar.vue';
@@ -42,6 +42,8 @@ async function cargarDia(fecha) {
     await store.fetchList({
       area_id: areaIdActiva.value,
       prox_gestion_fecha: f,
+      // Solo clientes que aún requieren gestión: lo mismo que cuenta el calendario (spec 2026-12-22)
+      solo_pendientes: true,
       page: 1, limit: 50
     });
   } catch (e) { notify(e); }
@@ -73,15 +75,22 @@ function abrir(p) {
       <MiniCalendar
         v-model="fechaSel"
         :eventos="eventosMes"
+        con-cantidad
         @month-change="onMesChange"
       />
 
       <section>
-        <h2 class="text-base font-semibold text-text2 mb-3 capitalize">{{ fmtFechaSel }}</h2>
+        <h2 class="text-base font-semibold text-text2 mb-3 capitalize">
+          {{ fmtFechaSel }}
+          <span v-if="!cargandoDia && store.total > 0" data-testid="dia-total" class="font-normal normal-case text-text3">· {{ textoRegistros(store.total) }}</span>
+        </h2>
         <div v-if="cargandoDia" class="text-text3 text-center py-8 text-sm">Cargando...</div>
         <EmptyState v-else-if="!store.items.length" titulo="Sin gestiones para este día" icono="📭" />
         <div v-else class="space-y-2">
           <AgeCard v-for="p in store.items" :key="p.prosp_id" :prospecto="p" @abrir="abrir" />
+          <p v-if="store.total > store.items.length" data-testid="dia-mostrando" class="text-xs text-text3 text-center pt-2">
+            Se muestran {{ store.items.length }} de {{ store.total }}
+          </p>
         </div>
       </section>
     </div>
