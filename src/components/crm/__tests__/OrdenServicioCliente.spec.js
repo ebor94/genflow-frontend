@@ -62,6 +62,49 @@ describe('OrdenServicioCliente', () => {
     expect(hay(w2, 'orden-contratante')).toBe(false);
   });
 
+  it('muestra el ser querido bajo el título y el solicitante después del contratante (spec 2026-12-22)', async () => {
+    prospectosApi.ordenServicio.mockResolvedValue(RESP({
+      ser_querido: 'PEREZ GOMEZ LUIS', solicitante: { nombre: 'ANA RUIZ', telefono: '3001112233' }
+    }));
+    const w = montar();
+    await flushPromises();
+    expect(texto(w, 'orden-ser-querido')).toBe('Ser querido: PEREZ GOMEZ LUIS');
+    expect(texto(w, 'orden-solicitante')).toBe('Solicitante: ANA RUIZ · 3001112233');
+    const html = w.html();
+    const pos = (id) => html.indexOf(`data-testid="${id}"`);
+    expect(pos('orden-titulo')).toBeLessThan(pos('orden-ser-querido'));
+    expect(pos('orden-ser-querido')).toBeLessThan(pos('servicio-convenio'));
+    expect(pos('servicio-convenio')).toBeLessThan(pos('orden-contratante'));
+    expect(pos('orden-contratante')).toBeLessThan(pos('orden-solicitante'));
+  });
+
+  it('solicitante sin nombre dice "Sin nombre registrado"; sin ser querido ni solicitante no hay líneas', async () => {
+    prospectosApi.ordenServicio.mockResolvedValueOnce(RESP({ solicitante: { nombre: null, telefono: '3001112233' } }));
+    const w = montar();
+    await flushPromises();
+    expect(texto(w, 'orden-solicitante')).toBe('Solicitante: Sin nombre registrado · 3001112233');
+    expect(hay(w, 'orden-ser-querido')).toBe(false);
+
+    prospectosApi.ordenServicio.mockResolvedValueOnce(RESP({ ser_querido: null, solicitante: null }));
+    const w2 = montar();
+    await flushPromises();
+    expect(hay(w2, 'orden-ser-querido')).toBe(false);
+    expect(hay(w2, 'orden-solicitante')).toBe(false);
+  });
+
+  it('con el ERP caído sale el solicitante de H360, sin ser querido ni contratante', async () => {
+    prospectosApi.ordenServicio.mockResolvedValue(RESP({
+      erp_error: 'No se pudieron leer los datos del ERP.', encontrada: null, servicio: { ...VACIO },
+      ser_querido: null, contratante: null, solicitante: { nombre: 'ANA RUIZ', telefono: null }
+    }));
+    const w = montar();
+    await flushPromises();
+    expect(texto(w, 'aviso-orden')).toContain('No se pudieron leer los datos del ERP.');
+    expect(texto(w, 'orden-solicitante')).toBe('Solicitante: ANA RUIZ');
+    expect(hay(w, 'orden-ser-querido')).toBe(false);
+    expect(hay(w, 'orden-contratante')).toBe(false);
+  });
+
   it('si el ERP falla: aviso, las exequias de H360, y Reintentar vuelve a pedir', async () => {
     prospectosApi.ordenServicio
       .mockResolvedValueOnce(RESP({ erp_error: 'No se pudieron leer los datos del ERP.', encontrada: null, contratante: null, servicio: { ...VACIO, exequias: [EXQ] } }))

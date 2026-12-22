@@ -2,7 +2,8 @@
 /**
  * OrdenServicioCliente.vue — datos de la orden de servicio del ERP que el asesor
  * anotó en el prospecto (spec 2026-12-01): los mismos de las tarjetas de salas
- * (DatosServicio) y el contratante de la orden.
+ * (DatosServicio), el ser querido y el contratante de la orden, y el solicitante
+ * de H360 (spec 2026-12-22).
  *
  *   <OrdenServicioCliente :prosp-id="p.prosp_id" :contrato="p.prosp_orden_servicio" />
  *
@@ -72,12 +73,22 @@ const mostrarServicio = computed(() => !noEncontrada.value || !!datos.value?.ser
       El ERP no tiene la orden {{ contrato }}. Revisa el número.
     </p>
 
+    <div v-if="datos?.ser_querido" data-testid="orden-ser-querido" class="text-sm mb-1">
+      <span class="text-text3">Ser querido:</span> {{ datos.ser_querido }}
+    </div>
+
     <DatosServicio v-if="mostrarServicio" :servicio="datos?.servicio || null" :cargando="cargando" />
 
     <div v-if="datos?.contratante" data-testid="orden-contratante" class="text-sm mt-1">
       <span class="text-text3">Contratante:</span>
       {{ datos.contratante.nombre || 'Sin nombre registrado' }}
       <span v-if="datos.contratante.telefono" class="text-text3">· {{ datos.contratante.telefono }}</span>
+    </div>
+
+    <div v-if="datos?.solicitante" data-testid="orden-solicitante" class="text-sm mt-1">
+      <span class="text-text3">Solicitante:</span>
+      {{ datos.solicitante.nombre || 'Sin nombre registrado' }}
+      <span v-if="datos.solicitante.telefono" class="text-text3">· {{ datos.solicitante.telefono }}</span>
     </div>
   </section>
 </template>
