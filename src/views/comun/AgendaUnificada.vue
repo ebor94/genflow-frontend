@@ -19,7 +19,7 @@ import MiniCalendar from '@/components/common/MiniCalendar.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseSelect from '@/components/ui/BaseSelect.vue';
 import NuevoEventoAgendaModal from '@/components/crm/NuevoEventoAgendaModal.vue';
-import { diaLocal } from '@/utils/format';
+import { diaLocal, textoRegistros } from '@/utils/format';
 
 const router = useRouter();
 const auth   = useAuthStore();
@@ -73,12 +73,17 @@ const itemsCalendar = computed(() => {
       out.push({
         fecha: new Date(`${fecha}T12:00:00`),
         total: info.total,
+        // Día pasado con gestiones pendientes: el número sale en rojo (spec 2026-12-22).
+        vencidas: fecha < hoy ? (info.gestiones || 0) : 0,
         color: info.eventos > 0 ? '#9333ea' : '#C8902A'
       });
     }
   }
   return out;
 });
+
+// Registros del día elegido: gestiones pendientes más eventos (spec 2026-12-22).
+const totalDia = computed(() => gestionesDia.value.length + eventosDia.value.length);
 
 async function cargarMes() {
   try {
@@ -200,6 +205,7 @@ async function onEventoGuardado() {
         <MiniCalendar
           v-model="fechaSelDate"
           :eventos="itemsCalendar"
+          con-cantidad
           @month-change="onMesCambio"
         />
         <p class="text-xs text-text3 mt-3">
@@ -212,6 +218,7 @@ async function onEventoGuardado() {
       <section class="space-y-4">
         <h2 class="font-serif text-lg text-brown-deep">
           {{ new Date(fechaSel + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }}
+          <span v-if="!loading && totalDia > 0" data-testid="dia-total" class="font-sans text-base text-text3">· {{ textoRegistros(totalDia) }}</span>
         </h2>
 
         <div v-if="loading" class="text-text3 text-sm">Cargando…</div>
