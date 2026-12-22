@@ -57,7 +57,7 @@ describe('AgendaUnificada: cantidad de registros', () => {
     expect(cal.props('conCantidad')).toBe(true);
     expect(cal.props('eventos')).toEqual([
       { fecha: new Date('2026-11-20T12:00:00'), total: 3, vencidas: 2, color: '#9333ea' },
-      { fecha: new Date('2026-11-25T12:00:00'), total: 1, vencidas: 0, color: '#C8902A' },
+      { fecha: new Date('2026-11-25T12:00:00'), total: 1, vencidas: 0, color: undefined },
       { fecha: new Date('2026-11-28T12:00:00'), total: 2, vencidas: 0, color: '#9333ea' }
     ]);
   });

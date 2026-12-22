@@ -75,7 +75,8 @@ const itemsCalendar = computed(() => {
         total: info.total,
         // Día pasado con gestiones pendientes: el número sale en rojo (spec 2026-12-22).
         vencidas: fecha < hoy ? (info.gestiones || 0) : 0,
-        color: info.eventos > 0 ? '#9333ea' : '#C8902A'
+        // Sin eventos no se manda color: MiniCalendar usa text-gold, el verde de la leyenda "Gestiones".
+        color: info.eventos > 0 ? '#9333ea' : undefined
       });
     }
   }

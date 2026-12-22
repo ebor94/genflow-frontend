@@ -17,7 +17,8 @@ const store = useProspectosStore();
 const { notify } = useApiError();
 
 const fechaSel = ref(new Date());
-const cargandoDia = ref(false);
+// Arranca en true: store.items/total pueden traer lo de otra pantalla hasta que llegue la lista del día.
+const cargandoDia = ref(true);
 
 // Área activa: para que la agenda no mezcle áreas en multi-área
 const areaIdActiva = computed(() => auth.areaActivaId || auth.areaActual?.area_id);

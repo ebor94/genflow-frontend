@@ -43,7 +43,7 @@ Un prospecto con `prosp_estado_id IN (SELECT estado_id FROM sv_cfg_estados_gesti
 ### 4.2 `/agenda`: `src/views/comun/AgendaUnificada.vue`
 
 - `<MiniCalendar con-cantidad …>`.
-- `itemsCalendar` agrega `vencidas`: las `gestiones` del día si el día es anterior a `hoy` (el `diaLocal()` que ya existe en la vista); si no, 0. `color` sigue igual (morado si el día tiene eventos, dorado si no), así la leyenda "Eventos / Gestiones" por fin se ve en el calendario.
+- `itemsCalendar` agrega `vencidas`: las `gestiones` del día si el día es anterior a `hoy` (el `diaLocal()` que ya existe en la vista); si no, 0. `color`: morado (`#9333ea`) si el día tiene eventos; si no, ninguno, y MiniCalendar usa `text-gold`, el verde de la leyenda "Gestiones" (decisión del usuario en la revisión final: antes iba `#C8902A`, ámbar, que no coincidía con la leyenda). Así la leyenda "Eventos / Gestiones" por fin se ve en el calendario.
 - Encabezado del día: después de la fecha, `<span data-testid="dia-total">· N registros</span>` ("· 1 registro"), con N = gestiones del día + eventos del día. No sale mientras carga ni si N es 0 (ya sale "Nada agendado para este día.").
 
 ### 4.3 `/prenec/agenda`: `src/views/prenecesidad/AgendaInteligente.vue`

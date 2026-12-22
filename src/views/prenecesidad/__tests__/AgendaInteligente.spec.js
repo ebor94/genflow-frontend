@@ -110,4 +110,15 @@ describe('AgendaInteligente: cantidad del día (spec 2026-12-22)', () => {
     expect(w.find('[data-testid="dia-total"]').exists()).toBe(false);
     expect(w.text()).toContain('Sin gestiones para este día');
   });
+
+  it('al llegar no muestra el total que dejó otra pantalla mientras carga el día', async () => {
+    const pinia = createTestingPinia({ createSpy: vi.fn, initialState: { svProspectos: { agendaMes: [], items: [{ prosp_id: 1 }, { prosp_id: 2 }], total: 340 } } });
+    const store = useProspectosStore(pinia);
+    store.fetchAgendaMes.mockReturnValue(new Promise(() => {}));
+    const w = mount(AgendaInteligente, { global: { plugins: [pinia], stubs: { AgeCard: true } } });
+    await flushPromises();
+    expect(w.find('[data-testid="dia-total"]').exists()).toBe(false);
+    expect(w.find('[data-testid="dia-mostrando"]').exists()).toBe(false);
+    expect(w.text()).toContain('Cargando...');
+  });
 });
