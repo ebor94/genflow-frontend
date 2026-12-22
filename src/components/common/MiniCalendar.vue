@@ -4,18 +4,22 @@
  * Calendario mini 7×N con dots de eventos.
  * Props:
  *   - modelValue (Date)
- *   - eventos: [{ fecha: 'YYYY-MM-DD', total, vencidas }]
+ *   - eventos: [{ fecha: 'YYYY-MM-DD', total, vencidas, color? }]
+ *   - conCantidad (Boolean): en lugar del punto, el número de registros del día
+ *     (spec 2026-12-22). Rojo si hay vencidas; si no, el color del día; si no, dorado.
  * Emits:
  *   - update:modelValue (fecha seleccionada)
  *   - month-change (anio, mes)
  */
 import { ref, computed, watch } from 'vue';
 import { useAgenda } from '@/composables/useAgenda';
+import { textoRegistros } from '@/utils/format';
 const { matrizMes, dayjs } = useAgenda();
 
 const props = defineProps({
   modelValue: { type: [Date, String], default: () => new Date() },
-  eventos: { type: Array, default: () => [] }
+  eventos: { type: Array, default: () => [] },
+  conCantidad: { type: Boolean, default: false }
 });
 const emit = defineEmits(['update:modelValue', 'month-change']);
 
@@ -33,6 +37,20 @@ const eventoMap = computed(() => {
 
 function infoDia(d) {
   return eventoMap.value.get(d.format('YYYY-MM-DD'));
+}
+
+// Número del día con conCantidad: "99+" si pasa de 99.
+function cantidad(n) {
+  return n > 99 ? '99+' : String(n);
+}
+
+function claseCantidad(info) {
+  if (info.vencidas > 0) return 'text-danger';
+  return info.color ? '' : 'text-gold';
+}
+
+function estiloCantidad(info) {
+  return info.vencidas > 0 || !info.color ? undefined : { color: info.color };
 }
 
 function mes(delta) {
@@ -76,10 +94,19 @@ const dias = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa', 'Do'];
                 'hover:bg-cream': cell.mesActual
               }">
         <span>{{ cell.fecha.date() }}</span>
-        <span v-if="infoDia(cell.fecha)?.vencidas > 0"
-              class="absolute bottom-0.5 right-1 w-1.5 h-1.5 rounded-full bg-danger"></span>
-        <span v-else-if="infoDia(cell.fecha)?.total > 0"
-              class="absolute bottom-0.5 right-1 w-1.5 h-1.5 rounded-full bg-gold"></span>
+        <template v-if="conCantidad">
+          <span v-if="infoDia(cell.fecha)?.total > 0" data-testid="dia-cantidad"
+                class="absolute bottom-0.5 right-1 text-[9px] font-bold leading-none"
+                :class="claseCantidad(infoDia(cell.fecha))"
+                :style="estiloCantidad(infoDia(cell.fecha))"
+                :title="textoRegistros(infoDia(cell.fecha).total)">{{ cantidad(infoDia(cell.fecha).total) }}</span>
+        </template>
+        <template v-else>
+          <span v-if="infoDia(cell.fecha)?.vencidas > 0"
+                class="absolute bottom-0.5 right-1 w-1.5 h-1.5 rounded-full bg-danger"></span>
+          <span v-else-if="infoDia(cell.fecha)?.total > 0"
+                class="absolute bottom-0.5 right-1 w-1.5 h-1.5 rounded-full bg-gold"></span>
+        </template>
       </button>
     </div>
   </div>

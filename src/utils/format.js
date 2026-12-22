@@ -49,4 +49,9 @@ export function fmtNacimiento(fecha, hoy = new Date()) {
   return `${larga} (${edad} ${edad === 1 ? 'año' : 'años'})`;
 }
 
+// "1 registro" / "N registros": cantidad de registros de un día en las agendas (spec 2026-12-22).
+export function textoRegistros(n) {
+  return `${n} ${n === 1 ? 'registro' : 'registros'}`;
+}
+
 export { dayjs };
