@@ -100,8 +100,11 @@ const lotes = computed(() => (datos.value?.lotes || [])
   .filter((l) => l.texto));
 
 const exhumaciones = computed(() => (datos.value?.exhumaciones || [])
-  .map((e) => unir(fecha(e.fecha), e.procedimiento, e.observaciones))
-  .filter(Boolean));
+  .map((e) => ({
+    porCedula: e.vinculo === 'cedula',
+    texto: unir(fecha(e.fecha), e.procedimiento, e.observaciones)
+  }))
+  .filter((e) => e.texto));
 
 function reclamo(c) {
   const quien = c.nombres_reclama_cenizas ? ` por ${c.nombres_reclama_cenizas}` : '';
@@ -160,7 +163,11 @@ const responsables = computed(() => (datos.value?.responsables || [])
       <div v-if="exhumaciones.length" data-testid="parque-exhumaciones">
         <h4 class="text-xs font-semibold text-text2 mb-1">Exhumaciones</h4>
         <ul class="text-sm space-y-1">
-          <li v-for="(e, i) in exhumaciones" :key="i" data-testid="parque-exhumacion" class="break-words">{{ e }}</li>
+          <li v-for="(e, i) in exhumaciones" :key="i" data-testid="parque-exhumacion" class="break-words">
+            <span v-if="e.porCedula" data-testid="exhumacion-por-cedula"
+                  class="mr-1 rounded-full bg-gold/10 px-2 py-0.5 text-xs font-semibold text-gold">por cédula</span>
+            <span data-testid="exhumacion-texto">{{ e.texto }}</span>
+          </li>
         </ul>
       </div>
 

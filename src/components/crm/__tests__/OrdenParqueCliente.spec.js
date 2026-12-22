@@ -18,7 +18,7 @@ const LOTE = {
   vinculo: 'orden', ubicacion: 'B-12', acomodacion: 'PRIMER NIVEL', fecha: '2026-12-15', servicio: 'INHUMACION',
   inicia: '2026-12-15', termina: '2030-12-15', propietario: 'MARTA GOMEZ RUIZ', contrato: 'C-77'
 };
-const EXHUMACION = { fecha: '2031-01-15', procedimiento: 'TRASLADO A OSARIO', observaciones: 'Con la familia' };
+const EXHUMACION = { vinculo: 'orden', fecha: '2031-01-15', procedimiento: 'TRASLADO A OSARIO', observaciones: 'Con la familia' };
 const CREMACION = { fecha: '2026-12-16', destino_cenizas: 'OSARIO 4', nombres_reclama_cenizas: 'LUIS GOMEZ', fecha_reclama_cenizas: '2026-12-18' };
 const RESPONSABLE = { nombre: 'LUIS GOMEZ', telefono: '3109876543', parentesco: 'HIJO', email: 'luis@correo.com' };
 const VACIA = { orden: null, lotes: [], exhumaciones: [], cremaciones: [], responsables: [] };
@@ -118,6 +118,20 @@ describe('OrdenParqueCliente', () => {
     expect(filas[0].find('[data-testid="lote-por-cedula"]').exists()).toBe(false);
     expect(filas[1].get('[data-testid="lote-por-cedula"]').text()).toBe('por cédula');
     expect(filas[1].get('[data-testid="lote-texto"]').text()).toMatch(/^C-3 · /);
+  });
+
+  it('la exhumación de un lote hallado por cédula lleva la marca "por cédula"', async () => {
+    prospectosApi.ordenParque.mockResolvedValue(RESP({
+      exhumaciones: [EXHUMACION, { ...EXHUMACION, vinculo: 'cedula', fecha: '2019-06-05', procedimiento: 'EXHUMACION' }]
+    }));
+    const w = montar();
+    await flushPromises();
+    const filas = w.findAll('[data-testid="parque-exhumacion"]');
+    expect(filas).toHaveLength(2);
+    expect(filas[0].find('[data-testid="exhumacion-por-cedula"]').exists()).toBe(false);
+    expect(filas[0].get('[data-testid="exhumacion-texto"]').text()).toBe('15 ene 2031 · TRASLADO A OSARIO · Con la familia');
+    expect(filas[1].get('[data-testid="exhumacion-por-cedula"]').text()).toBe('por cédula');
+    expect(filas[1].get('[data-testid="exhumacion-texto"]').text()).toBe('05 jun 2019 · EXHUMACION · Con la familia');
   });
 
   it('si el ERP no tiene la orden lo dice, con la pista del cero adelante', async () => {
