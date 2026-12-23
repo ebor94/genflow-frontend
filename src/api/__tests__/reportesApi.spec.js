@@ -29,6 +29,13 @@ describe('reportesApi de Prenecesidad', () => {
     expect(api.get).toHaveBeenCalledWith('/reportes/prenec/ventas', { params });
   });
 
+  it('equipoVencidas pide los clientes vencidos de un asesor en un grupo', async () => {
+    api.get.mockResolvedValue({ data: { success: true, data: { items: [] } } });
+    const params = { asesor_id: 8, grupo_id: 11, page: 2, limit: 20 };
+    expect(await reportesApi.equipoVencidas(params)).toEqual({ success: true, data: { items: [] } });
+    expect(api.get).toHaveBeenCalledWith('/reportes/equipo/vencidas', { params });
+  });
+
   it('prenecVentasExcel manda el cuerpo, pide un Blob y devuelve la respuesta de axios', async () => {
     const respuesta = { data: new Blob(['x']), headers: {} };
     api.post.mockResolvedValue(respuesta);
