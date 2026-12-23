@@ -18,6 +18,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseInput from '@/components/ui/BaseInput.vue';
 import CargarListaModal from '@/components/crm/CargarListaModal.vue';
 import GestionesAsesorModal from '@/components/dashboard/GestionesAsesorModal.vue';
+import VencidasAsesorModal from '@/components/dashboard/VencidasAsesorModal.vue';
 
 const auth = useAuthStore();
 const { notify } = useApiError();
@@ -38,6 +39,16 @@ function verGestiones(a) {
     nombre: `${a.usuario?.usr_nombre || ''} ${a.usuario?.usr_apellido || ''}`.trim(),
     desde: rangoCargado.value.desde,
     hasta: rangoCargado.value.hasta
+  };
+}
+
+// Asesor cuyas vencidas se ven, con el grupo de su fila: el número se contó en ese grupo (spec 2026-12-23).
+const viendoVencidas = ref(null);
+function verVencidas(a) {
+  viendoVencidas.value = {
+    usrId: a.usuario?.usr_id,
+    nombre: `${a.usuario?.usr_nombre || ''} ${a.usuario?.usr_apellido || ''}`.trim(),
+    grupoId: a.grupoId
   };
 }
 
@@ -112,14 +123,17 @@ async function cargar() {
 onMounted(cargar);
 watch([desde, hasta], cargar);
 
+// Cada fila lleva el grupo con que se cargó: la ventana de vencidas pide ese grupo (spec 2026-12-23).
+const conGrupo = (gid, d) => (d?.asesores || []).map((a) => ({ ...a, grupoId: gid }));
+
 // Asesores y totales del tab activo
 const asesoresVisibles = computed(() => {
   if (tab.value === 'consolidado') {
     // Concatena asesores de todos los grupos
-    return Array.from(dataPorGrupo.value.values()).flatMap(d => d?.asesores || []);
+    return Array.from(dataPorGrupo.value.entries()).flatMap(([gid, d]) => conGrupo(gid, d));
   }
   const gid = parseInt(tab.value);
-  return dataPorGrupo.value.get(gid)?.asesores || [];
+  return conGrupo(gid, dataPorGrupo.value.get(gid));
 });
 
 const totales = computed(() => {
@@ -203,11 +217,13 @@ const titulo = computed(() => {
         Rendimiento del equipo
         <span class="text-sm text-text3 font-sans">({{ asesoresVisibles.length }} asesores)</span>
       </h2>
-      <TablaAsesores :asesores="asesoresVisibles" :con-ventas="conVentas" @ver-gestiones="verGestiones" />
+      <TablaAsesores :asesores="asesoresVisibles" :con-ventas="conVentas" @ver-gestiones="verGestiones"
+                     @ver-vencidas="verVencidas" />
     </template>
 
     <CargarListaModal :open="showCargarLista" @close="showCargarLista = false" @cargada="() => { showCargarLista = false; cargar(); }" />
     <GestionesAsesorModal :open="!!viendo" :asesor="viendo" :desde="viendo?.desde || ''" :hasta="viendo?.hasta || ''"
                           @close="viendo = null" />
+    <VencidasAsesorModal :open="!!viendoVencidas" :asesor="viendoVencidas" @close="viendoVencidas = null" />
   </div>
 </template>
