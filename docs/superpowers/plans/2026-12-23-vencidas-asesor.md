@@ -20,7 +20,7 @@ Spec: `docs/superpowers/specs/2026-12-23-vencidas-asesor-design.md` (GenFlow, co
 - **Respuesta:** `{ hoy, total, page, limit, hasMore, items }`; cada item `{ prosp_id, nombre, telefono, area_codigo, estado, prox_fecha, prox_hora, dias_vencida, ultima_gestion }`, con `ultima_gestion` = `{ gest_id, gest_fecha_hora, gest_canal, gest_comentario, resultado, estadoNuevo }` o `null`.
 - **Textos exactos de la ventana:** título "Vencidas de <asesor>"; total "<n> cliente(s) · al <fecha de hoy>"; "Debía: <fecha>[, HH:MM]"; "<n> día(s)" en rojo; "Última gestión"; "Sin gestiones"; botones "Ver gestiones" y "Ver cliente" (solo Prenecesidad); "Ver más"; la última gestión muestra el icono del canal (el de `iconoCanal`, como en los historiales); vacía: "No tiene clientes vencidos."; botón de la tabla con `title`/`aria-label` "Ver las vencidas de <asesor>".
 - **No cambian:** el cálculo del número en `reporteEquipo`, la ruta `/equipo`, la lista de gestiones, el KPI "Vencidas" del encabezado. Sin migración.
-- **Fuera de alcance:** el menú del celular, el panel de Fidelización, acciones sobre los clientes desde la ventana.
+- **Fuera de alcance:** el menú del celular, el panel de Fidelización, los paneles del supervisor de Empresariales, PAP y SVC (Tarea 5: el botón solo en `/prenec/supervisor`), acciones sobre los clientes desde la ventana.
 - **Estilo:** punto y coma; comentarios en español.
 - **Commits:** mensaje en español con el prefijo del plan, terminado en `Co-Authored-By:` del modelo que hace el commit (Haiku: `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>`).
 - **Suite completa del backend:** `npx jest --testPathIgnorePatterns=/node_modules/ '--testPathIgnorePatterns=\.int\.test\.js$' --testPathIgnorePatterns=src/trk/__tests__/servidor.test.js`. Pasar los tres patrones: el de línea de comandos reemplaza al de package.json, y sin `\.int\.test\.js$` corren las pruebas de integración. Fallas de base (no son regresiones; no tocarlas): `src/masajes/__tests__/adapters.n8n.test.js`, `src/masajes/__tests__/adapters.test.js`, `tests/afiliadoEmpresaAccess.test.js`, `tests/invitacion.service.test.js`, `test/grupoIndivII.test.js`; intermitentes `tests/publicEventos.routes.test.js` y `tests/strictRateLimit.test.js`. Nunca correr `src/trk/__tests__/servidor.test.js`.
@@ -1248,6 +1248,213 @@ Expected: todas las pruebas pasan y el build termina sin error. No publicar nada
 ```bash
 git add src/components/dashboard/TablaAsesores.vue src/components/dashboard/__tests__/TablaAsesores.spec.js src/views/prenecesidad/PanelSupervisor.vue src/views/prenecesidad/__tests__/PanelSupervisor.vencidas.spec.js
 git commit -m "feat(crm): el número de vencidas del panel del supervisor abre los clientes vencidos del asesor
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>"
+```
+
+---
+
+## Tarea 5 (GenFlow): el botón de vencidas sale solo en el panel de Prenecesidad
+
+Decisión del usuario tras la revisión final (spec 4.5): `PanelSupervisor.vue` también lo usan `/emp/supervisor`, `/pap/supervisor` y `/svc/supervisor` (sus vistas lo envuelven sin props). El botón y la ventana quedan solo en `/prenec/supervisor`; en los otros paneles el número sigue como texto rojo.
+
+**Files:**
+- Modify: `src/components/dashboard/TablaAsesores.vue`
+- Modify: `src/components/dashboard/__tests__/TablaAsesores.spec.js`
+- Modify: `src/views/prenecesidad/PanelSupervisor.vue`
+- Modify: `src/views/prenecesidad/__tests__/PanelSupervisor.vencidas.spec.js`
+- Modify: `src/router/index.js` (ruta `prenec-supervisor`)
+- Create: `src/router/__tests__/supervisor.spec.js`
+
+**Interfaces:**
+- Consumes: `TablaAsesores` (emite `ver-vencidas`), `PanelSupervisor` con `verVencidas`/`viendoVencidas` y `<VencidasAsesorModal>` (Tarea 4).
+- Produces: prop `conVencidas` (Boolean, por omisión `false`) en `TablaAsesores` y en `PanelSupervisor`; la ruta `prenec-supervisor` la pasa en `true`.
+
+- [ ] **Step 1: Pruebas que fallan**
+
+1. En `src/components/dashboard/__tests__/TablaAsesores.spec.js`, las dos pruebas que agregó la Tarea 4 (`'con vencidas, el número rojo es un botón que emite ver-vencidas con la fila'` y `'sin vencidas el número sigue siendo texto'`) quedan así, y se agrega una tercera después de ellas:
+```js
+  it('con vencidas, el número rojo es un botón que emite ver-vencidas con la fila', async () => {
+    const fila = { ...FILA, snap_vencidas_acumuladas: 4, usuario: { ...FILA.usuario, usr_id: 8 } };
+    const w = mount(TablaAsesores, { props: { asesores: [fila], conVencidas: true } });
+    const b = w.get('[data-testid="btn-vencidas-8"]');
+    expect(b.element.tagName).toBe('BUTTON');
+    expect(b.attributes('type')).toBe('button');
+    expect(b.text()).toBe('4');
+    expect(b.classes()).toContain('text-danger');
+    expect(b.attributes('aria-label')).toBe('Ver las vencidas de Denis M');
+    expect(b.attributes('title')).toBe('Ver las vencidas de Denis M');
+    await b.trigger('click');
+    expect(w.emitted('ver-vencidas')).toEqual([[fila]]);
+    expect(w.emitted('ver-gestiones')).toBeUndefined();
+  });
+
+  it('sin vencidas el número sigue siendo texto', () => {
+    const fila = { ...FILA, snap_vencidas_acumuladas: 0, usuario: { ...FILA.usuario, usr_id: 8 } };
+    const w = mount(TablaAsesores, { props: { asesores: [fila], conVencidas: true } });
+    expect(w.find('[data-testid="btn-vencidas-8"]').exists()).toBe(false);
+    expect(w.findAll('td')[4].text()).toBe('0');
+  });
+
+  it('sin conVencidas (los paneles de otras áreas) las vencidas siguen siendo texto rojo', () => {
+    const fila = { ...FILA, snap_vencidas_acumuladas: 4, usuario: { ...FILA.usuario, usr_id: 8 } };
+    const w = mount(TablaAsesores, { props: { asesores: [fila] } });
+    expect(w.find('[data-testid="btn-vencidas-8"]').exists()).toBe(false);
+    const celda = w.findAll('td')[4];
+    expect(celda.text()).toBe('4');
+    expect(celda.find('button').exists()).toBe(false);
+    expect(celda.classes()).toContain('text-danger');
+  });
+```
+
+2. En `src/views/prenecesidad/__tests__/PanelSupervisor.vencidas.spec.js`:
+   - La función `factory` recibe las props del panel, con `conVencidas: true` por omisión. Su primera línea
+```js
+function factory(grupos) {
+  return mount(PanelSupervisor, {
+```
+     pasa a
+```js
+// Por omisión, como lo monta la ruta /prenec/supervisor.
+function factory(grupos, props = { conVencidas: true }) {
+  return mount(PanelSupervisor, {
+    props,
+```
+     (el resto de `factory` no cambia).
+   - Al final del `describe`, agregar:
+```js
+  it('sin conVencidas (Empresariales, PAP, SVC) el número no es botón y la ventana no se monta', async () => {
+    const w = factory(DOS_GRUPOS, {});
+    await flushPromises();
+    expect(w.find('[data-testid="btn-vencidas-8"]').exists()).toBe(false);
+    expect(w.find('[data-testid="btn-vencidas-9"]').exists()).toBe(false);
+    expect(modal(w).exists()).toBe(false);
+  });
+```
+
+3. Crear `src/router/__tests__/supervisor.spec.js`:
+```js
+import { describe, it, expect } from 'vitest';
+import router from '@/router';
+
+const ruta = (name) => router.getRoutes().find((x) => x.name === name);
+
+describe('panel del supervisor: las vencidas abren la ventana solo en Prenecesidad (spec 2026-12-23, 4.5)', () => {
+  it('/prenec/supervisor enciende conVencidas y conserva su meta', () => {
+    const r = ruta('prenec-supervisor');
+    expect(r.props.default).toEqual({ conVencidas: true });
+    expect(r.meta).toEqual(expect.objectContaining({ requiereAuth: true, areaCodigo: 'PRENEC', nivelMaximo: 3 }));
+  });
+
+  it.each(['emp-supervisor', 'pap-supervisor', 'svc-supervisor', 'fideliz-supervisor'])('%s no la enciende', (name) => {
+    expect(ruta(name).props.default).toBeFalsy();
+  });
+});
+```
+
+- [ ] **Step 2: Ver que fallan**
+
+Run: `npx vitest run src/components/dashboard/__tests__/TablaAsesores.spec.js src/views/prenecesidad/__tests__/PanelSupervisor.vencidas.spec.js src/router/__tests__/supervisor.spec.js`
+Expected: FAIL — la prueba nueva de la tabla (sale el botón sin la prop), la nueva del panel (sale el botón y la ventana) y la de `/prenec/supervisor` (no tiene props). Las demás pasan.
+
+- [ ] **Step 3: Implementar — tabla**
+
+En `src/components/dashboard/TablaAsesores.vue`:
+
+1. Las props
+```js
+const props = defineProps({
+  asesores: { type: Array, default: () => [] }, // filas de reporteEquipo: [{ usuario, snap_* }]
+  conVentas: { type: Boolean, default: false }  // el área registra el valor vendido
+});
+```
+pasan a
+```js
+const props = defineProps({
+  asesores: { type: Array, default: () => [] }, // filas de reporteEquipo: [{ usuario, snap_* }]
+  conVentas: { type: Boolean, default: false }, // el área registra el valor vendido
+  // Las vencidas abren su ventana solo en /prenec/supervisor (spec 2026-12-23, 4.5).
+  conVencidas: { type: Boolean, default: false }
+});
+```
+
+2. El comentario
+```js
+// Para el botón de las gestiones (spec 2026-12-10).
+```
+pasa a
+```js
+// Nombre del asesor para el title y el aria-label de los botones de gestiones y de vencidas.
+```
+
+3. En la celda de Vencidas, la línea
+```html
+            <button v-if="a.snap_vencidas_acumuladas > 0" type="button"
+```
+pasa a
+```html
+            <button v-if="conVencidas && a.snap_vencidas_acumuladas > 0" type="button"
+```
+
+- [ ] **Step 4: Implementar — panel y ruta**
+
+1. En `src/views/prenecesidad/PanelSupervisor.vue`, justo antes de `const auth = useAuthStore();`, agregar:
+```js
+// Las vencidas abren su ventana solo en /prenec/supervisor: la ruta enciende esta prop, y
+// /emp, /pap y /svc reusan esta vista sin ella (spec 2026-12-23, 4.5).
+defineProps({
+  conVencidas: { type: Boolean, default: false }
+});
+
+```
+
+2. En el `<template>`, la tabla
+```html
+      <TablaAsesores :asesores="asesoresVisibles" :con-ventas="conVentas" @ver-gestiones="verGestiones"
+                     @ver-vencidas="verVencidas" />
+```
+pasa a
+```html
+      <TablaAsesores :asesores="asesoresVisibles" :con-ventas="conVentas" :con-vencidas="conVencidas"
+                     @ver-gestiones="verGestiones" @ver-vencidas="verVencidas" />
+```
+y la ventana
+```html
+    <VencidasAsesorModal :open="!!viendoVencidas" :asesor="viendoVencidas" @close="viendoVencidas = null" />
+```
+pasa a
+```html
+    <VencidasAsesorModal v-if="conVencidas" :open="!!viendoVencidas" :asesor="viendoVencidas"
+                         @close="viendoVencidas = null" />
+```
+
+3. En `src/router/index.js`, la ruta
+```js
+  { path: '/prenec/supervisor',  name: 'prenec-supervisor',component: () => import('@/views/prenecesidad/PanelSupervisor.vue'),
+    meta: { requiereAuth: true, areaCodigo: 'PRENEC', nivelMaximo: 3 } },
+```
+pasa a
+```js
+  // Solo aquí las vencidas abren su ventana (spec 2026-12-23, 4.5); /emp, /pap y /svc reusan la vista sin la prop.
+  { path: '/prenec/supervisor',  name: 'prenec-supervisor',component: () => import('@/views/prenecesidad/PanelSupervisor.vue'),
+    props: { conVencidas: true }, meta: { requiereAuth: true, areaCodigo: 'PRENEC', nivelMaximo: 3 } },
+```
+
+- [ ] **Step 5: Ver que pasan**
+
+Run: `npx vitest run src/components/dashboard/__tests__/TablaAsesores.spec.js src/views/prenecesidad/__tests__/PanelSupervisor.vencidas.spec.js src/views/prenecesidad/__tests__/PanelSupervisor.gestiones.spec.js src/router/__tests__/supervisor.spec.js src/router/__tests__/reportes.spec.js`
+Expected: PASS, sin avisos de Vue.
+
+- [ ] **Step 6: Suite completa y build**
+
+Run: `npx vitest run 2>&1 | tail -15` y luego `npm run build 2>&1 | tail -5`
+Expected: todas las pruebas pasan y el build termina sin error. No agregar `dist/` al commit.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add src/components/dashboard/TablaAsesores.vue src/components/dashboard/__tests__/TablaAsesores.spec.js src/views/prenecesidad/PanelSupervisor.vue src/views/prenecesidad/__tests__/PanelSupervisor.vencidas.spec.js src/router/index.js src/router/__tests__/supervisor.spec.js
+git commit -m "feat(crm): las vencidas abren su ventana solo en el panel del supervisor de Prenecesidad
 
 Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>"
 ```

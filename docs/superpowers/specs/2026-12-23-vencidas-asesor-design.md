@@ -95,6 +95,10 @@ Sabe de qué grupo salió cada fila (también en "Consolidado", donde se juntan 
 - Carga de a 20 con "Ver más"; un error muestra el mensaje y "Reintentar"; solo aplica la respuesta del último pedido (el patrón de `GestionesAsesorModal`).
 - Sin clientes: "No tiene clientes vencidos." (el número de la tabla pudo cargarse antes).
 
+### 4.5 Solo en Prenecesidad (decisión del usuario del 2026-12-23, tras la revisión final)
+
+`PanelSupervisor.vue` también lo usan `/emp/supervisor`, `/pap/supervisor` y `/svc/supervisor` (PanelSupervisorEmp, PanelSupervisorPap y PanelSupervisorSvc lo envuelven sin props). El botón sale solo en `/prenec/supervisor`: `TablaAsesores` y `PanelSupervisor` reciben la prop `conVencidas` (por omisión `false`) y la ruta `prenec-supervisor` la enciende con `props: { conVencidas: true }`. En los otros paneles el número queda como texto rojo, igual que hoy, y la ventana no se monta. (En Empresariales el cliente es una empresa, `prosp_empresa_id`, y la ventana habría mostrado "Sin nombre".)
+
 ## 5. Orden de publicación
 
 Backend primero (sin migración), luego GenFlow.
@@ -114,4 +118,4 @@ GenFlow:
 
 ## 7. Fuera de alcance
 
-El menú del celular, el panel de Fidelización, cambiar cómo se calcula el número, acciones sobre los clientes desde la ventana (reasignar, reprogramar).
+El menú del celular, el panel de Fidelización, los paneles del supervisor de Empresariales, PAP y SVC (ver 4.5), cambiar cómo se calcula el número, acciones sobre los clientes desde la ventana (reasignar, reprogramar).
