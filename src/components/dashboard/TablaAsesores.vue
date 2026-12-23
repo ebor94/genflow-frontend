@@ -4,12 +4,14 @@ import { fmtCOP } from '@/utils/format';
 
 const props = defineProps({
   asesores: { type: Array, default: () => [] }, // filas de reporteEquipo: [{ usuario, snap_* }]
-  conVentas: { type: Boolean, default: false }  // el área registra el valor vendido
+  conVentas: { type: Boolean, default: false }, // el área registra el valor vendido
+  // Las vencidas abren su ventana solo en /prenec/supervisor (spec 2026-12-23, 4.5).
+  conVencidas: { type: Boolean, default: false }
 });
 // ver-gestiones (spec 2026-12-10) y ver-vencidas (spec 2026-12-23) llevan la fila.
 const emit = defineEmits(['ver-gestiones', 'ver-vencidas']);
 
-// Para el botón de las gestiones (spec 2026-12-10).
+// Nombre del asesor para el title y el aria-label de los botones de gestiones y de vencidas.
 const nombreDe = (a) => `${a.usuario?.usr_nombre || ''} ${a.usuario?.usr_apellido || ''}`.trim();
 
 // Sin metas cargadas no hay con qué comparar: la columna no se muestra.
@@ -52,7 +54,7 @@ function pct(v, m) { return m > 0 ? Math.min(100, Math.round((v / m) * 100)) : 0
           <td class="px-4 py-3 text-right font-semibold text-sage">{{ a.snap_contratos_cerrados }}</td>
           <td v-if="conVentas" class="px-4 py-3 text-right whitespace-nowrap">{{ fmtCOP(Number(a.snap_valor_vendido_cop || 0)) }}</td>
           <td class="px-4 py-3 text-right" :class="a.snap_vencidas_acumuladas > 0 ? 'text-danger font-semibold' : 'text-text3'">
-            <button v-if="a.snap_vencidas_acumuladas > 0" type="button"
+            <button v-if="conVencidas && a.snap_vencidas_acumuladas > 0" type="button"
                     :data-testid="`btn-vencidas-${a.usuario?.usr_id}`"
                     :title="`Ver las vencidas de ${nombreDe(a)}`"
                     :aria-label="`Ver las vencidas de ${nombreDe(a)}`"

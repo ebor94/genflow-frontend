@@ -77,8 +77,9 @@ const routes = [
     meta: { requiereAuth: true, areaCodigo: 'PRENEC' } },
   { path: '/prenec/presupuesto', name: 'prenec-presupuesto', component: () => import('@/views/prenecesidad/Presupuesto.vue'),
     meta: { requiereAuth: true, areaCodigo: 'PRENEC' } },
+  // Solo aquí las vencidas abren su ventana (spec 2026-12-23, 4.5); /emp, /pap y /svc reusan la vista sin la prop.
   { path: '/prenec/supervisor',  name: 'prenec-supervisor',component: () => import('@/views/prenecesidad/PanelSupervisor.vue'),
-    meta: { requiereAuth: true, areaCodigo: 'PRENEC', nivelMaximo: 3 } },
+    props: { conVencidas: true }, meta: { requiereAuth: true, areaCodigo: 'PRENEC', nivelMaximo: 3 } },
   // Nivel 4: el asesor entra a ver sus ventas (spec 2026-12-22); la pantalla le muestra solo eso.
   { path: '/prenec/reportes',    name: 'prenec-reportes',  component: () => import('@/views/prenecesidad/ReportesPrenec.vue'),
     meta: { requiereAuth: true, areaCodigo: 'PRENEC', nivelMaximo: 4 } },

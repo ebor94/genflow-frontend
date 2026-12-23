@@ -59,7 +59,7 @@ describe('TablaAsesores', () => {
 
   it('con vencidas, el número rojo es un botón que emite ver-vencidas con la fila', async () => {
     const fila = { ...FILA, snap_vencidas_acumuladas: 4, usuario: { ...FILA.usuario, usr_id: 8 } };
-    const w = mount(TablaAsesores, { props: { asesores: [fila] } });
+    const w = mount(TablaAsesores, { props: { asesores: [fila], conVencidas: true } });
     const b = w.get('[data-testid="btn-vencidas-8"]');
     expect(b.element.tagName).toBe('BUTTON');
     expect(b.attributes('type')).toBe('button');
@@ -74,8 +74,18 @@ describe('TablaAsesores', () => {
 
   it('sin vencidas el número sigue siendo texto', () => {
     const fila = { ...FILA, snap_vencidas_acumuladas: 0, usuario: { ...FILA.usuario, usr_id: 8 } };
-    const w = mount(TablaAsesores, { props: { asesores: [fila] } });
+    const w = mount(TablaAsesores, { props: { asesores: [fila], conVencidas: true } });
     expect(w.find('[data-testid="btn-vencidas-8"]').exists()).toBe(false);
     expect(w.findAll('td')[4].text()).toBe('0');
+  });
+
+  it('sin conVencidas (los paneles de otras áreas) las vencidas siguen siendo texto rojo', () => {
+    const fila = { ...FILA, snap_vencidas_acumuladas: 4, usuario: { ...FILA.usuario, usr_id: 8 } };
+    const w = mount(TablaAsesores, { props: { asesores: [fila] } });
+    expect(w.find('[data-testid="btn-vencidas-8"]').exists()).toBe(false);
+    const celda = w.findAll('td')[4];
+    expect(celda.text()).toBe('4');
+    expect(celda.find('button').exists()).toBe(false);
+    expect(celda.classes()).toContain('text-danger');
   });
 });

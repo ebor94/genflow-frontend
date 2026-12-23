@@ -18,8 +18,10 @@ const UN_GRUPO = [{ grupo_id: 1, grupo_nombre: 'Prenecesidad 1' }];
 const DOS_GRUPOS = [{ grupo_id: 1, grupo_nombre: 'Prenecesidad 1' }, { grupo_id: 11, grupo_nombre: 'Prenecesidad 2' }];
 const respuesta = (asesores) => ({ success: true, data: { registra_ventas: false, asesores } });
 
-function factory(grupos) {
+// Por omisión, como lo monta la ruta /prenec/supervisor.
+function factory(grupos, props = { conVencidas: true }) {
   return mount(PanelSupervisor, {
+    props,
     global: {
       plugins: [createTestingPinia({
         createSpy: vi.fn,
@@ -85,5 +87,13 @@ describe('PanelSupervisor · vencidas del asesor', () => {
     modal(w).vm.$emit('close');
     await flushPromises();
     expect(modal(w).props('open')).toBe(false);
+  });
+
+  it('sin conVencidas (Empresariales, PAP, SVC) el número no es botón y la ventana no se monta', async () => {
+    const w = factory(DOS_GRUPOS, {});
+    await flushPromises();
+    expect(w.find('[data-testid="btn-vencidas-8"]').exists()).toBe(false);
+    expect(w.find('[data-testid="btn-vencidas-9"]').exists()).toBe(false);
+    expect(modal(w).exists()).toBe(false);
   });
 });

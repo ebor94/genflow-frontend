@@ -20,6 +20,12 @@ import CargarListaModal from '@/components/crm/CargarListaModal.vue';
 import GestionesAsesorModal from '@/components/dashboard/GestionesAsesorModal.vue';
 import VencidasAsesorModal from '@/components/dashboard/VencidasAsesorModal.vue';
 
+// Las vencidas abren su ventana solo en /prenec/supervisor: la ruta enciende esta prop, y
+// /emp, /pap y /svc reusan esta vista sin ella (spec 2026-12-23, 4.5).
+defineProps({
+  conVencidas: { type: Boolean, default: false }
+});
+
 const auth = useAuthStore();
 const { notify } = useApiError();
 
@@ -217,13 +223,14 @@ const titulo = computed(() => {
         Rendimiento del equipo
         <span class="text-sm text-text3 font-sans">({{ asesoresVisibles.length }} asesores)</span>
       </h2>
-      <TablaAsesores :asesores="asesoresVisibles" :con-ventas="conVentas" @ver-gestiones="verGestiones"
-                     @ver-vencidas="verVencidas" />
+      <TablaAsesores :asesores="asesoresVisibles" :con-ventas="conVentas" :con-vencidas="conVencidas"
+                     @ver-gestiones="verGestiones" @ver-vencidas="verVencidas" />
     </template>
 
     <CargarListaModal :open="showCargarLista" @close="showCargarLista = false" @cargada="() => { showCargarLista = false; cargar(); }" />
     <GestionesAsesorModal :open="!!viendo" :asesor="viendo" :desde="viendo?.desde || ''" :hasta="viendo?.hasta || ''"
                           @close="viendo = null" />
-    <VencidasAsesorModal :open="!!viendoVencidas" :asesor="viendoVencidas" @close="viendoVencidas = null" />
+    <VencidasAsesorModal v-if="conVencidas" :open="!!viendoVencidas" :asesor="viendoVencidas"
+                         @close="viendoVencidas = null" />
   </div>
 </template>
