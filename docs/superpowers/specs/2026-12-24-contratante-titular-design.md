@@ -26,7 +26,7 @@ El ser querido (el fallecido de la orden, `NOMBRE_SQL`) ya es el correcto y no c
   - nombre: `nombres_cotizante + primer_apellido_cotizante + segundo_apellido_cotizante`;
   - teléfono: `telefonos_cotizante`, o si está vacío `telefono_servicio`, o si está vacío `telefonos_reclama`.
   
-  Si el ERP no tiene solicitante, no responde o no conoce la orden, el solicitante es el contacto de la asistencia en H360, como hoy.
+  El solicitante del ERP cuenta solo si tiene nombre, igual que el contratante (decisión del usuario tras la revisión final: el teléfono puede venir de `telefono_servicio` o `telefonos_reclama`, que no son del bloque SOLICITANTE). Si el ERP no tiene solicitante con nombre, no responde o no conoce la orden, el solicitante es el contacto de la asistencia en H360, como hoy.
 - **Nunca se mezclan.** Cada persona sale entera de una sola fuente. El teléfono de una persona no completa a otra.
 
 ## 4. Backend (mantix-backend)
@@ -49,14 +49,14 @@ El ser querido (el fallecido de la orden, `NOMBRE_SQL`) ya es el correcto y no c
 
 - `LECTURA_SALAS`, `LECTURA_PROSPECTO` y `LECTURA_ATENDER` piden `{ conPersonas: true }`. `LECTURA_REPORTE` no cambia.
 - `armar` (tarjetas de Salas): cada servicio trae `ser_querido`, `contratante` y, nuevo, `solicitante`, los tres del ERP o `null`.
-- `deContrato` (ficha): devuelve las mismas claves de hoy. `solicitante` es `orden?.solicitante` si existe; si no, el contacto de H360 (`solicitanteDe(contacto)`, sin cambio). H360 se sigue leyendo en paralelo con el ERP.
+- `deContrato` (ficha): devuelve las mismas claves de hoy. `solicitante` es `orden?.solicitante` si tiene nombre; si no, el contacto de H360 (`solicitanteDe(contacto)`, sin cambio). H360 se sigue leyendo en paralelo con el ERP.
 - `contratanteDe(contrato)` se reemplaza por `personasDe(contrato)`, que devuelve `{ contratante, solicitante }` del ERP. Cada uno es `null` si no hay. Si no llega contrato, devuelve los dos en `null` sin consultar. Nunca lanza: si el ERP falla o pasa el tope de 10 s, devuelve los dos en `null` y `leerErp` deja el motivo en el log, como hoy.
 
 ### 4.3 `src/sv/services/salas.service.js` — `atender`
 
 A quién se atiende, en este orden:
 1. Al **contratante** del ERP, si tiene nombre (`formatearNombre`). Origen `'ERP'`.
-2. Si no, al **solicitante del ERP**, si existe. Origen `'ERP_SOLICITANTE'`.
+2. Si no, al **solicitante del ERP**, si tiene nombre (`formatearNombre`). Origen `'ERP_SOLICITANTE'`.
 3. Si no, al **contacto de H360** (`h.contratante_nombre`, `h.contratante_telefono`). Origen `'H360'`.
 
 - El rol para los mensajes es `contratante` con origen `'ERP'` y `solicitante` con los otros dos.
@@ -73,7 +73,7 @@ A quién se atiende, en este orden:
 
 `personasSala(h, servicio)` sigue devolviendo `{ serQuerido, contratante, solicitante, aAtender }`:
 - `contratante`: como hoy (`servicio.contratante` si tiene nombre). Ahora es el titular.
-- `solicitante`: `servicio.solicitante` del ERP si tiene nombre o teléfono. Si no, el contacto de H360 (`h.contratante_nombre`, `h.contratante_telefono`), como hoy. `null` si ninguno tiene datos.
+- `solicitante`: `servicio.solicitante` del ERP si tiene nombre. Si no, el contacto de H360 (`h.contratante_nombre`, `h.contratante_telefono`), como hoy. `null` si ninguno tiene datos.
 - `aAtender`: con la misma regla del backend (4.3):
   - el contratante con `origen: 'ERP'`;
   - si no, el solicitante del ERP con `origen: 'ERP_SOLICITANTE'`;
@@ -95,7 +95,7 @@ A quién se atiende, en este orden:
 - **Orden con titular y solicitante (42799):** contratante = el titular, con el teléfono de `terceros`; solicitante = el bloque SOLICITANTE, con sus teléfonos.
 - **Titular sin teléfono en `terceros`:** "Contratante: nombre", sin teléfono. Al atender, la ventana pide el teléfono del contratante, y el backend responde 422 si no llega uno válido. No se usa el del solicitante.
 - **Orden sin titular, o con un titular que no está en `terceros`:** no sale la línea de contratante en la ficha. En Salas sale "Contratante: Sin datos del ERP", como hoy. Se atiende al solicitante del ERP.
-- **Orden sin bloque SOLICITANTE:** el solicitante es el contacto de H360, como hoy.
+- **Orden sin bloque SOLICITANTE, o con uno sin nombre:** el solicitante es el contacto de H360, como hoy; un teléfono suelto del ERP no lo tapa.
 - **ERP caído o sin configurar:**
   - ficha: sin ser querido ni contratante, con el aviso del ERP, y el solicitante de H360;
   - Salas: se atiende al contacto de H360, como hoy.
@@ -114,7 +114,7 @@ Backend (jest):
   - `armarResumen` arma las dos personas: recorta, reduce espacios y da `null` cuando están vacías.
 - `tests/datosServicio.test.js`:
   - `armar` trae `solicitante`;
-  - `deContrato` usa el solicitante del ERP si existe y el de H360 si el ERP no lo tiene, falla o no conoce la orden;
+  - `deContrato` usa el solicitante del ERP si tiene nombre y el de H360 si el ERP no lo tiene, falla o no conoce la orden;
   - `personasDe` devuelve las dos personas, los dos `null` si el ERP falla y no consulta sin contrato.
 - `tests/salas.service.test.js`: `atender` sigue los tres pasos, con origen `'ERP'`, `'ERP_SOLICITANTE'` y `'H360'`, y responde 409 `PERSONA_CAMBIO` cuando la pantalla mandó otro origen, también con `'ERP_SOLICITANTE'`.
 - La validación acepta `'ERP_SOLICITANTE'` y rechaza un origen desconocido.
