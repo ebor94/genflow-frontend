@@ -1,15 +1,16 @@
 <script setup>
 /**
  * AtenderContratanteModal.vue — confirma la atención de un homenaje en sala: se
- * atiende al contratante del ERP o, sin él, al solicitante de H360, con la misma
- * regla del backend (utils/personasSala, spec 2026-12-09).
+ * atiende al contratante del ERP (el titular) o, sin él, al solicitante (el del ERP
+ * o, sin él, el de H360), con la misma regla del backend (utils/personasSala, spec
+ * 2026-12-09 y 2026-12-24).
  * Props: open, homenaje (item de GET /sv/salas/homenajes), servicio (sus datos del
  *        ERP, item de GET /sv/salas/homenajes/servicios)
  * Emit: close, atendido (respuesta de POST …/atender), cerrado (el homenaje ya no está en curso)
  * La validez del teléfono la decide el backend; si responde 422, se piden los datos.
- * Al escribir datos se manda también el origen ('ERP' | 'H360') de la persona mostrada:
- * lo escrito solo completa a esa persona. Si el backend responde PERSONA_CAMBIO (el ERP
- * contestó distinto), se emite cerrado para recargar la pantalla.
+ * Al escribir datos se manda también el origen ('ERP' | 'ERP_SOLICITANTE' | 'H360') de
+ * la persona mostrada: lo escrito solo completa a esa persona. Si el backend responde
+ * PERSONA_CAMBIO (el ERP contestó distinto), se emite cerrado para recargar la pantalla.
  */
 import { ref, computed, watch } from 'vue';
 import { salasApi } from '@/api/salasApi';
@@ -94,7 +95,7 @@ async function confirmar() {
         <div class="font-semibold text-text1">{{ aAtender.nombre || 'Sin nombre registrado' }}</div>
         <div class="text-sm text-text2">{{ aAtender.telefono || 'Sin teléfono registrado' }}</div>
       </div>
-      <p v-if="aAtender.origen === 'H360'" data-testid="nota-solicitante" class="text-xs text-text3">
+      <p v-if="aAtender.origen !== 'ERP'" data-testid="nota-solicitante" class="text-xs text-text3">
         Sin contratante en el ERP: se atiende al solicitante.
       </p>
 

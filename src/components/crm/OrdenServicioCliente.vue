@@ -2,8 +2,9 @@
 /**
  * OrdenServicioCliente.vue — datos de la orden de servicio del ERP que el asesor
  * anotó en el prospecto (spec 2026-12-01): los mismos de las tarjetas de salas
- * (DatosServicio), el ser querido y el contratante de la orden, y el solicitante
- * de H360 (spec 2026-12-22).
+ * (DatosServicio), el ser querido y el contratante (el titular) de la orden, y el
+ * solicitante: el del ERP o, si el ERP no lo tiene, el de H360 (spec 2026-12-24).
+ * Las personas las decide el backend.
  *
  *   <OrdenServicioCliente :prosp-id="p.prosp_id" :contrato="p.prosp_orden_servicio" />
  *

@@ -95,6 +95,29 @@ describe('AtenderContratanteModal', () => {
     expect(w.find('[data-testid="nota-solicitante"]').text()).toBe('Sin contratante en el ERP: se atiende al solicitante.');
   });
 
+  it('sin contratante y con solicitante del ERP: lo muestra como Solicitante, con la nota (spec 2026-12-24)', async () => {
+    const w = factory(H(), SERVICIO({ contratante: null, solicitante: { nombre: 'LUZ PEREZ', telefono: '3205556677' } }));
+    const persona = w.find('[data-testid="persona-a-atender"]');
+    expect(persona.text()).toContain('Solicitante');
+    expect(persona.text()).toContain('LUZ PEREZ');
+    expect(persona.text()).toContain('3205556677');
+    expect(w.text()).not.toContain('MARTA GOMEZ');
+    expect(w.find('[data-testid="nota-solicitante"]').text()).toBe('Sin contratante en el ERP: se atiende al solicitante.');
+  });
+
+  it('solicitante del ERP sin teléfono: pide los datos del solicitante y manda el origen ERP_SOLICITANTE', async () => {
+    salasApi.atender.mockResolvedValue({ success: true, data: { prosp_id: 905, es_mio: true } });
+    const w = factory(H(), SERVICIO({ contratante: null, solicitante: { nombre: 'LUZ PEREZ', telefono: null } }));
+    const campos = w.find('[data-testid="campos-contratante"]');
+    expect(campos.text()).toContain('Completa los datos del solicitante para crear el cliente.');
+    const [nombre, telefono] = w.findAll('[data-testid="campos-contratante"] input');
+    expect(nombre.element.value).toBe('LUZ PEREZ');
+    expect(telefono.element.value).toBe('');
+    await telefono.setValue('312 555 0101');
+    await confirmar(w);
+    expect(salasApi.atender).toHaveBeenCalledWith(55, { nombre: 'LUZ PEREZ', telefono: '312 555 0101', origen: 'ERP_SOLICITANTE' });
+  });
+
   it('contratante del ERP sin teléfono: pide los datos con su nombre, sin el teléfono del solicitante', async () => {
     salasApi.atender.mockResolvedValue({ success: true, data: { prosp_id: 905, es_mio: true } });
     const w = factory(H(), SERVICIO({ contratante: { nombre: 'JUAN RUIZ PEREZ', telefono: null } }));
