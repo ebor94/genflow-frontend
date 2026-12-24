@@ -35,8 +35,8 @@ El ser querido (el fallecido de la orden, `NOMBRE_SQL`) ya es el correcto y no c
 
 - La opción `conContratante` pasa a llamarse `conPersonas`. Sin la opción, la consulta no lee ni el titular ni el bloque SOLICITANTE: no aparecen `salas_ordenes so`, `id_titular` ni `cotizante`. (El JOIN a `terceros` de la exequia y del destino final sigue como hoy.) El reporte de salas sigue sin la opción.
 - Con la opción, un solo `OUTER APPLY` toma la primera fila de `salas_ordenes` del contrato (como hoy) con un `LEFT JOIN terceros` del titular y trae cuatro columnas:
-  - `contratante`: `LTRIM(RTRIM(ISNULL(t.nombre, '')))`;
-  - `contratante_telefono`: `LTRIM(RTRIM(ISNULL(t.telefonos, '')))`;
+  - `contratante`: `RTRIM(ti.nombre)`, como en las demás consultas que leen `terceros.nombre`;
+  - `contratante_telefono`: `ti.telefonos` crudo, como en la orden de parque (no se conoce su tipo en el ERP y una función de texto sobre un tipo que no la admite tumbaría la consulta); se recorta en `armarResumen`;
   - `solicitante` y `solicitante_telefono`: las expresiones de hoy del cotizante, sin cambio, solo con otro nombre de columna.
 - `armarResumen` con la opción devuelve, en cada orden:
   - `contratante: { nombre, telefono }`;
