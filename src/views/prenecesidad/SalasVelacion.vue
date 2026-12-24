@@ -4,8 +4,9 @@
  * para que los asesores de Prenecesidad atiendan al contratante y registren visitas.
  * Cada tarjeta muestra además los datos del servicio (plan, exequias, destino
  * final y observaciones), que llegan en una segunda petición: la lista no los espera.
- * El ser querido y el contratante salen de esa segunda petición (ERP) y el
- * solicitante, de la lista (H360): utils/personasSala, spec 2026-12-09.
+ * El ser querido, el contratante (el titular) y el solicitante salen de esa segunda
+ * petición (ERP); si el ERP no tiene solicitante, sale el contacto de la lista
+ * (H360): utils/personasSala, spec 2026-12-09 y 2026-12-24.
  */
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';

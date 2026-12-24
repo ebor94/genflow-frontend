@@ -48,6 +48,33 @@ describe('personasSala', () => {
       .toEqual({ nombre: null, telefono: '3001234567' });
   });
 
+  it('el solicitante del ERP va antes que el contacto de H360 (spec 2026-12-24)', () => {
+    const r = personasSala(H(), { contratante: CONTRATANTE, solicitante: { nombre: 'LUZ PEREZ', telefono: '3205556677' } });
+    expect(r.solicitante).toEqual({ nombre: 'LUZ PEREZ', telefono: '3205556677' });
+    expect(r.aAtender).toEqual({ ...CONTRATANTE, origen: 'ERP' });
+  });
+
+  it('sin contratante se atiende al solicitante del ERP con origen ERP_SOLICITANTE', () => {
+    const r = personasSala(H(), { contratante: null, solicitante: { nombre: ' LUZ PEREZ ', telefono: null } });
+    expect(r.solicitante).toEqual({ nombre: 'LUZ PEREZ', telefono: null });
+    expect(r.aAtender).toEqual({ nombre: 'LUZ PEREZ', telefono: null, origen: 'ERP_SOLICITANTE' });
+  });
+
+  it('un contratante del ERP sin nombre pasa al solicitante del ERP', () => {
+    const r = personasSala(H(), {
+      contratante: { nombre: ' ', telefono: '3109876543' },
+      solicitante: { nombre: 'LUZ PEREZ', telefono: '3205556677' }
+    });
+    expect(r.contratante).toBeNull();
+    expect(r.aAtender).toEqual({ nombre: 'LUZ PEREZ', telefono: '3205556677', origen: 'ERP_SOLICITANTE' });
+  });
+
+  it('un solicitante del ERP sin nombre ni teléfono cuenta como sin solicitante: se usa el de H360', () => {
+    const r = personasSala(H(), { contratante: null, solicitante: { nombre: '  ', telefono: '' } });
+    expect(r.solicitante).toEqual({ nombre: 'MARTA GOMEZ', telefono: '3001234567' });
+    expect(r.aAtender).toEqual({ nombre: 'MARTA GOMEZ', telefono: '3001234567', origen: 'H360' });
+  });
+
   it('sin homenaje ni servicio no falla', () => {
     expect(personasSala(null, null)).toEqual({
       serQuerido: null, contratante: null, solicitante: null,

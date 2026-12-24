@@ -335,6 +335,16 @@ describe('SalasVelacion: ser querido, contratante y solicitante (spec 2026-12-09
     expect(html.indexOf('contratante-55')).toBeLessThan(html.indexOf('solicitante-55'));
   });
 
+  it('el solicitante del ERP va antes que el contacto de H360 (spec 2026-12-24)', async () => {
+    salasApi.servicios.mockResolvedValue(RESP({
+      55: SERVICIO({ contratante: CONTRATANTE, solicitante: { nombre: 'LUZ PEREZ', telefono: '3205556677' } })
+    }));
+    const w = factory();
+    await flushPromises();
+    expect(texto(w, 'contratante-55')).toBe('Contratante: JUAN RUIZ PEREZ · 3109876543');
+    expect(texto(w, 'solicitante-55')).toBe('Solicitante: LUZ PEREZ · 3205556677');
+  });
+
   it('sin datos del ERP: ser querido de H360 y "Sin datos del ERP"', async () => {
     salasApi.servicios.mockResolvedValue(RESP({ 55: SERVICIO() }, 'No se pudieron leer los datos del ERP.'));
     const w = factory();
