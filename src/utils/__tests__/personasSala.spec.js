@@ -54,6 +54,15 @@ describe('personasSala', () => {
     expect(r.aAtender).toEqual({ ...CONTRATANTE, origen: 'ERP' });
   });
 
+  it('un solicitante del ERP sin nombre no cuenta aunque tenga teléfono: gana el contacto de H360 entero (spec 2026-12-24 ajuste final)', () => {
+    const r = personasSala(
+      H({ contratante_nombre: 'MARTA GOMEZ', contratante_telefono: '3001112233' }),
+      { contratante: null, solicitante: { nombre: null, telefono: '3205556677' } }
+    );
+    expect(r.solicitante).toEqual({ nombre: 'MARTA GOMEZ', telefono: '3001112233' });
+    expect(r.aAtender).toEqual({ nombre: 'MARTA GOMEZ', telefono: '3001112233', origen: 'H360' });
+  });
+
   it('sin contratante se atiende al solicitante del ERP con origen ERP_SOLICITANTE', () => {
     const r = personasSala(H(), { contratante: null, solicitante: { nombre: ' LUZ PEREZ ', telefono: null } });
     expect(r.solicitante).toEqual({ nombre: 'LUZ PEREZ', telefono: null });

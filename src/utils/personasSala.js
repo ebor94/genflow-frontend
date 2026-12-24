@@ -4,8 +4,8 @@
  * /sv/salas/homenajes) con sus datos del ERP (item de GET /sv/salas/homenajes/servicios):
  *   - ser querido: el fallecido del ERP o, sin él, el de H360;
  *   - contratante: el titular de la orden en el ERP, si tiene nombre;
- *   - solicitante: el bloque SOLICITANTE de la orden en el ERP, si tiene nombre o
- *     teléfono; si no, el contacto de la asistencia en H360 (contratante_* de la lista).
+ *   - solicitante: el bloque SOLICITANTE de la orden en el ERP, si tiene nombre; si no,
+ *     el contacto de la asistencia en H360 (contratante_* de la lista).
  * La persona a atender sigue la misma regla del backend (salas.service.atender): el
  * contratante (origen 'ERP'); si no, el solicitante del ERP ('ERP_SOLICITANTE'); si
  * no, el contacto de H360 ('H360'). Nunca se mezclan.
@@ -27,7 +27,11 @@ export function personasSala(h, servicio) {
   const contratante = textoONull(delErp?.nombre)
     ? { nombre: textoONull(delErp.nombre), telefono: textoONull(delErp.telefono) }
     : null;
-  const solicitanteErp = persona(servicio?.solicitante?.nombre, servicio?.solicitante?.telefono);
+  // El solicitante del ERP cuenta solo si tiene nombre, igual que el contratante (y que
+  // salas.service.aQuienAtender en el backend).
+  const solicitanteErp = textoONull(servicio?.solicitante?.nombre)
+    ? persona(servicio.solicitante.nombre, servicio.solicitante.telefono)
+    : null;
   const solicitanteH360 = persona(h?.contratante_nombre, h?.contratante_telefono);
 
   let aAtender;
